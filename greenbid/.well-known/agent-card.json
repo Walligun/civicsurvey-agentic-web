@@ -1,0 +1,24 @@
+{
+  "name": "GreenBid Eco-Material Exchange",
+  "description": "Federated Open Agentic Website (MVP Profile 0.3) providing CIC-certified low-carbon building repair material pricing, embodied CO2e comparison, and bridged quote holds.",
+  "url": "https://walligun.github.io/civicsurvey-agentic-web/greenbid/",
+  "version": "1.0.0",
+  "protocolVersion": "0.3.0",
+  "capabilities": {
+    "streaming": true,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain", "application/json"],
+  "skills": [
+    {
+      "id": "eco_material_quote",
+      "name": "Low-Carbon Repair Material Quote & CO2e Delta",
+      "description": "Returns volume-discounted HKD pricing, CIC rating, lead times, and embodied CO2e reduction."
+    }
+  ],
+  "agenticWeb": {
+    "manifest": "https://walligun.github.io/civicsurvey-agentic-web/greenbid/agent-manifest.json",
+    "network": "https://walligun.github.io/civicsurvey-agentic-web/greenbid/greenbid_exchange"
+  }
+}

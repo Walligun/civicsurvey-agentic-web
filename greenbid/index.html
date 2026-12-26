@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GreenBid Exchange — Low-Carbon Building Materials &amp; Contractor Peer (OAW MVP 0.3)</title>
+  <meta name="description" content="Independent Open Agentic Website (MVP Profile 0.3) publishing verified CIC low-carbon repair materials, HKD volume pricing, embodied CO2e deltas, and bridged partner quote holds.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">
+        <img src="./favicon.svg" alt="" width="34" height="34">
+        <div>
+          <strong>GreenBid Exchange</strong>
+          <span>Federated Eco-Material Peer · OAW MVP 0.3</span>
+        </div>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../index.html">← CivicSurvey Desk</a>
+        <a href="./index.html" class="is-current">GreenBid Peer</a>
+        <a href="../inspector/index.html?preset=greenbid">Inspect Manifest →</a>
+        <a href="#assistant" class="nav-cta">GreenBid AI Agent ↓</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-card">
+      <div class="hero-copy">
+        <p class="eyebrow">INDEPENDENT ECO-MATERIAL REGISTRY · CALLABLE BY PEERS VIA ACTION BRIDGE</p>
+        <h1>Low-Carbon Repair Materials &amp; Verified Carbon Quotes</h1>
+        <p class="hero-sub">
+          Synthetic public-good registry of CIC-rated low-carbon building repair systems for Hong Kong MBIS remedial works. Callable directly by <a href="../index.html">CivicSurvey</a> or any Open Agentic Website via <code>bridge/action-bridge.html</code>. Catalog version: <strong id="gb-version">v1</strong>.
+        </p>
+        <div class="hero-badges">
+          <span class="pill pill-emerald">2-Agent Neuro SAN Network</span>
+          <span class="pill pill-teal">Public Read Bridge (callerOrigins: "*")</span>
+          <span class="pill pill-amber">Partner Write Window (confirmsInWindow)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top:18px;">
+      <h2>Verified Low-Carbon Repair Catalog (HKD &amp; ISO 14067 Embodied CO₂e)</h2>
+      <p class="panel-sub">Volume tiers: 3% discount at &ge;25 units, 6% discount at &ge;50 units. All calculations run deterministically in browser JS.</p>
+      <div class="table-wrap" style="margin-top:12px;">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Eco Material Specification</th>
+              <th>Supplier</th>
+              <th>CIC Rating</th>
+              <th>Eco Rate</th>
+              <th>CO₂e Reduction</th>
+              <th>Lead Time</th>
+            </tr>
+          </thead>
+          <tbody id="catalog-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="forms-grid">
+      <form id="quote-form" class="panel op-form" novalidate>
+        <h2>Lock 14-Day Synthetic Quote Hold</h2>
+        <p class="panel-sub">Shared handler with <code>website_reserve_quote</code> (irreversible). No online payment is collected.</p>
+        <div class="field">
+          <label for="quote-sku">Eco Material SKU</label>
+          <select id="quote-sku" name="sku"></select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="quote-qty">Quantity</label>
+            <input id="quote-qty" name="quantity" type="number" min="1" max="800" value="25">
+          </div>
+          <div class="field">
+            <label for="quote-name">Contact Name</label>
+            <input id="quote-name" name="contactName" type="text" maxlength="80" placeholder="e.g. Pak Wai Cheung">
+          </div>
+        </div>
+        <div class="field">
+          <label for="quote-email">Contact Email</label>
+          <input id="quote-email" name="contactEmail" type="email" maxlength="120" placeholder="surveyor@example.com">
+        </div>
+        <button type="submit" class="btn-primary">Lock 14-Day Quote Hold</button>
+        <p id="quote-form-msg" class="form-feedback" role="status"></p>
+      </form>
+
+      <section class="panel">
+        <h2>Active Quote Holds</h2>
+        <p class="panel-sub">Locked holds stay local to this browser tab (synthetic demo).</p>
+        <div id="quote-holds-list" class="dossier-list" style="margin-top:12px;"></div>
+      </section>
+    </section>
+
+    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask GreenBid Exchange AI</h2>
+      <p>Compare CIC-rated low-carbon repair materials against conventional baselines, calculate HKD volume discounts and embodied CO₂e savings, or lock a 14-day quote hold with human confirmation.</p>
+      <p class="assistant-note">Your messages and the catalog data this assistant reads go only to the LLM router you select below. You confirm every quote hold before it runs.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the catalog and quote form above directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>GreenBid Exchange</strong> — Federated Peer for CivicSurvey (Open Agentic Web MVP Profile 0.3) · MIT Licensed.</p>
+      <p>
+        <a href="./agent-manifest.json">agent-manifest.json</a> ·
+        <a href="./greenbid_exchange.network.json">greenbid_exchange.network.json</a> ·
+        <a href="../index.html">CivicSurvey Desk</a> ·
+        <a href="../inspector/index.html">OAW Mesh Inspector</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

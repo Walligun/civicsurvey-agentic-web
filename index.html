@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CivicSurvey — Open Agentic Building Safety &amp; Low-Carbon MBIS Tendering Desk</title>
+  <meta name="description" content="Open Agentic Website (MVP Profile 0.3) for Hong Kong Mandatory Building Inspection Scheme (Cap. 123) floor-plan defect auditing, embodied-carbon repair BOQ, SHA-256 tender sealing, and cross-origin agent federation.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">
+        <img src="./favicon.svg" alt="" width="34" height="34">
+        <div>
+          <strong>CivicSurvey</strong>
+          <span>Open Agentic MBIS Desk · MVP 0.3</span>
+        </div>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="./index.html" class="is-current">CivicSurvey Desk</a>
+        <a id="link-greenbid" href="./greenbid/index.html">GreenBid Peer</a>
+        <a id="link-inspector" href="./inspector/index.html">OAW Mesh Inspector</a>
+        <a id="link-carbonpulse" href="https://carbonpulse-oracle-262249810904.us-central1.run.app/" target="_blank" rel="noopener noreferrer">CarbonPulse Oracle ↗</a>
+        <a href="#assistant" class="nav-cta">AI Mesh Assistant ↓</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-card">
+      <div class="hero-copy">
+        <p class="eyebrow">HONG KONG CAP. 123 MBIS · ZERO-SERVER BROWSER MULTI-AGENT MESH</p>
+        <h1>Building Safety Inspection &amp; Low-Carbon Tender Desk</h1>
+        <p id="building-notice-meta" class="hero-sub">
+          Harbourview Mansion (Synthetic Demo) · 88 Synthetic Promenade, Hung Hom, Kowloon · Built 1968 (58 yrs, 12 storeys, 72 units) · Notice Ref <strong>MBIS-DEMO-2026-8841</strong>
+        </p>
+        <div class="hero-badges">
+          <span class="pill pill-teal">3-Agent Neuro SAN Network</span>
+          <span class="pill pill-amber">Human-Confirmed SHA-256 Seals</span>
+          <span class="pill pill-slate">Deny-by-Default sly_data PIN</span>
+          <span class="pill pill-emerald">Cross-Origin Consent Cards</span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button id="btn-switch-all-eco" type="button" class="btn-primary">Optimize All to Low-Carbon Spec</button>
+        <button id="btn-export-json" type="button" class="btn-secondary">Export Inspection JSON</button>
+        <a href="./inspector/index.html?preset=civicsurvey" class="btn-ghost">Inspect Live Manifest &amp; Graph →</a>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Building compliance summary">
+      <article class="kpi-card">
+        <span class="kpi-label">MBIS Statutory Risk Index</span>
+        <strong id="kpi-risk-index" class="kpi-value">-- / 100</strong>
+        <div class="risk-gauge"><div id="risk-gauge-fill" class="risk-gauge-fill"></div></div>
+        <span id="kpi-compliance-band" class="kpi-sub">Loading…</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Defect Severity Mix</span>
+        <strong id="kpi-class-a" class="kpi-value">--</strong>
+        <span class="kpi-sub">Class A requires emergency s.26 make-safe within 14 days</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Estimated Repair BOQ</span>
+        <strong id="kpi-total-cost" class="kpi-value">--</strong>
+        <span id="kpi-unit-levy" class="kpi-sub">--</span>
+      </article>
+      <article class="kpi-card kpi-eco">
+        <span class="kpi-label">Embodied Carbon Reduction</span>
+        <strong id="kpi-co2-saved" class="kpi-value">--</strong>
+        <span id="kpi-co2-pct" class="kpi-sub">--</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Optimistic Ledger Version</span>
+        <strong id="kpi-version" class="kpi-value">v1</strong>
+        <span class="kpi-sub">Guards irreversible sealing against stale agent state</span>
+      </article>
+    </section>
+
+    <section class="workspace-grid" aria-label="Interactive floor plan and defect inspector">
+      <div class="panel floorplan-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Interactive Architectural Floor Plan</h2>
+            <p class="panel-sub">Synchronized live with page actions (<code>website_log_defect_pin</code> &amp; <code>website_update_remedial_plan</code>). Works 100% locally without an AI key.</p>
+          </div>
+          <div class="fp-key" aria-label="Severity legend">
+            <span><i class="dot dot-a"></i>Class A</span>
+            <span><i class="dot dot-b"></i>Class B</span>
+            <span><i class="dot dot-c"></i>Class C</span>
+          </div>
+        </div>
+        <div id="floorplan-canvas" class="floorplan-canvas"></div>
+      </div>
+
+      <aside class="panel detail-panel" aria-label="Selected defect engineering details">
+        <div class="panel-head">
+          <h2>Selected Defect Inspector</h2>
+        </div>
+        <div id="selected-defect-card" class="selected-defect-card"></div>
+
+        <div class="architecture-mini">
+          <h3>Live Open Agentic Web Mesh</h3>
+          <ul>
+            <li><strong>Front Agent:</strong> <code>civicsurvey_coordinator</code> (reads, CRUSE, peer routing)</li>
+            <li><strong>Specialist 1:</strong> <code>mbis_compliance_specialist</code> (reversible pins &amp; BOQ)</li>
+            <li><strong>Specialist 2:</strong> <code>tender_seal_officer</code> (irreversible SHA-256 + <code>sly_data</code> PIN)</li>
+            <li><strong>Peer 1 (Eco Quotes):</strong> <a href="./greenbid/index.html">GreenBid Exchange</a> (<code>greenbid_exchange</code>)</li>
+            <li><strong>Peer 2 (Cross-Origin):</strong> <a href="https://carbonpulse-oracle-262249810904.us-central1.run.app/" target="_blank" rel="noopener noreferrer">CarbonPulse Oracle</a> (<code>carbon_oracle</code>, consent card)</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel ledger-panel" aria-label="Building defect ledger">
+      <div class="panel-head">
+        <div>
+          <h2>Statutory MBIS Defect Ledger &amp; Repair BOQ</h2>
+          <p id="ledger-count-badge" class="panel-sub">Loading ledger…</p>
+        </div>
+        <div id="severity-filters" class="filter-pills" role="group" aria-label="Filter defects by severity">
+          <button type="button" data-filter="all" class="filter-pill is-active">All</button>
+          <button type="button" data-filter="Class A" class="filter-pill">Class A</button>
+          <button type="button" data-filter="Class B" class="filter-pill">Class B</button>
+          <button type="button" data-filter="Class C" class="filter-pill">Class C</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Class</th>
+              <th>Observed Defect</th>
+              <th>Qty</th>
+              <th>Spec</th>
+              <th>Est. Cost</th>
+              <th>CO₂e Saved</th>
+            </tr>
+          </thead>
+          <tbody id="defect-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="forms-grid" aria-label="Inspection operations">
+      <form id="defect-form" class="panel op-form" novalidate>
+        <h2>Log New Defect Pin</h2>
+        <p class="panel-sub">Shared handler with <code>website_log_defect_pin</code> (reversible write). Click any zone on the plan above to prefill.</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="defect-zone">Architectural Zone</label>
+            <select id="defect-zone" name="zoneId"></select>
+          </div>
+          <div class="field">
+            <label for="defect-severity">MBIS Class</label>
+            <select id="defect-severity" name="severity">
+              <option value="Class A">Class A — Immediate Danger</option>
+              <option value="Class B" selected>Class B — Mandatory MBIS</option>
+              <option value="Class C">Class C — Preventive</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="defect-title">Defect Description</label>
+          <input id="defect-title" name="title" type="text" maxlength="140" placeholder="e.g. Spalling concrete soffit exposing corroded stirrups">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="defect-method">Repair Method</label>
+            <select id="defect-method" name="repairMethodId"></select>
+          </div>
+          <div class="field">
+            <label for="defect-strategy">Material Spec</label>
+            <select id="defect-strategy" name="remedialStrategy">
+              <option value="low-carbon" selected>Low-Carbon Eco Spec</option>
+              <option value="conventional">Conventional Spec</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row field-row-3">
+          <div class="field">
+            <label for="defect-qty">Quantity</label>
+            <input id="defect-qty" name="quantity" type="number" min="1" max="500" value="10">
+          </div>
+          <div class="field">
+            <label for="defect-moisture">Moisture (%)</label>
+            <input id="defect-moisture" name="moisturePct" type="number" min="0" max="100" step="0.5" value="22">
+          </div>
+          <div class="field">
+            <label for="defect-crack">Crack (mm)</label>
+            <input id="defect-crack" name="crackWidthMm" type="number" min="0" max="50" step="0.1" value="1.5">
+          </div>
+        </div>
+        <div class="field">
+          <label for="defect-note">Inspector Note</label>
+          <input id="defect-note" name="inspectorNote" type="text" maxlength="240" placeholder="Optional field observation or thermography note">
+        </div>
+        <button type="submit" class="btn-primary">Add Defect Pin to Floor Plan</button>
+        <p id="defect-form-msg" class="form-feedback" role="status"></p>
+      </form>
+
+      <section class="panel op-form">
+        <form id="seal-form" novalidate>
+          <h2>Seal SHA-256 MBIS Tender Dossier</h2>
+          <p class="panel-sub">Shared handler with <code>website_seal_tender_dossier</code> (irreversible). Computes a Web Crypto SHA-256 seal and keeps the verification PIN strictly in <code>sly_data</code>.</p>
+          <div class="field">
+            <label for="seal-name">Signatory Name (RI / IO Chairperson)</label>
+            <input id="seal-name" name="signatoryName" type="text" maxlength="80" placeholder="e.g. Pak Wai Cheung">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="seal-role">Signatory Role</label>
+              <input id="seal-role" name="signatoryRole" type="text" maxlength="80" value="Registered Inspector (RI)">
+            </div>
+            <div class="field">
+              <label for="seal-close-date">Target Tender Close Date</label>
+              <input id="seal-close-date" name="targetTenderCloseDate" type="date">
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Seal Cryptographic Tender Dossier</button>
+          <p id="seal-form-msg" class="form-feedback" role="status"></p>
+        </form>
+        <div class="dossier-section">
+          <h3>Sealed Tender Dossiers</h3>
+          <div id="dossier-list" class="dossier-list"></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+      <div class="assistant-intro">
+        <div>
+          <h2 id="assistant-heading">Ask CivicSurvey AI Mesh</h2>
+          <p>Run the 3-agent Neuro SAN network directly in your browser to audit defects, switch materials, seal SHA-256 tender dossiers with confirmation dialogs, consult GreenBid eco-material rates, and query CarbonPulse Oracle across origins after a consent card.</p>
+          <p class="assistant-note">Your messages and the inspection ledger data the assistant reads go only to the LLM router you select in AI model settings below. Your API key stays in your browser and is never sent to peer websites. Irreversible actions always ask for your confirmation first.</p>
+        </div>
+      </div>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the full inspection desk above directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>CivicSurvey</strong> — Open Agentic Web Challenge (MVP Profile 0.3) · MIT Licensed · Synthetic public-good demo data only (not official statutory certification).</p>
+      <p>
+        <a href="./agent-manifest.json">agent-manifest.json</a> ·
+        <a href="./civicsurvey_desk.network.json">civicsurvey_desk.network.json</a> ·
+        <a href="./links.json">links.json</a> ·
+        <a href="./greenbid/index.html">GreenBid Peer</a> ·
+        <a href="./inspector/index.html">OAW Mesh Inspector</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

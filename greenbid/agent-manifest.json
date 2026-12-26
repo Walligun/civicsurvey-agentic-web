@@ -1,0 +1,81 @@
+{
+  "brand": "GreenBid Eco-Material Assistant",
+  "networks": [
+    {
+      "name": "greenbid_exchange",
+      "front_man": "greenbid_assistant",
+      "hocon": "./greenbid_exchange.network.json",
+      "description": "Compare CIC-certified low-carbon building repair materials, calculate HKD volume quotes and embodied CO2e reductions, and lock 14-day synthetic quote holds.",
+      "tags": [
+        "agentified-website",
+        "embodied-carbon",
+        "green-building",
+        "procurement"
+      ],
+      "sample_queries": [
+        "Which CIC Platinum low-carbon materials do you offer for concrete spalling and waterproofing?",
+        "Quote 48 m2 of mineral lime-silicate external render (GB-LIME-SIL) including any volume discount and CO2e saved.",
+        "Lock a 14-day quote hold for 25 m2 of GB-GGBS-40 under Pak Wai Cheung, surveyor@example.com.",
+        "Can you collect online deposits or dispatch structural engineers for statutory inspections?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only; shares read-only catalog/quote bridge actions with calling sites."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "greenbid_exchange",
+    "front_man": "greenbid_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#064e3b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "greenbid_exchange",
+        "front_man": "greenbid_assistant",
+        "aliases": [
+          "greenbid_exchange",
+          "greenbid_assistant"
+        ],
+        "url": "greenbid_exchange"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_catalog_state",
+      "quote_eco_material",
+      "reserve_quote",
+      "hold_partner_quote"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "CivicSurvey MBIS Agentic Desk",
+  "description": "Open Agentic Website (MVP Profile 0.3) for Hong Kong Mandatory Building Inspection Scheme (Cap. 123) floor-plan defect auditing, HKD/embodied-carbon repair BOQ calculation, SHA-256 tender dossier sealing, and federated eco-procurement.",
+  "url": "https://walligun.github.io/civicsurvey-agentic-web/",
+  "version": "1.0.0",
+  "protocolVersion": "0.3.0",
+  "capabilities": {
+    "streaming": true,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain", "application/json"],
+  "skills": [
+    {
+      "id": "mbis_inspection_audit",
+      "name": "MBIS Defect & Carbon BOQ Audit",
+      "description": "Reads building floor-plan defect pins, computes Cap. 123 risk scores, HKD repair costs, and low-carbon material CO2e reductions."
+    },
+    {
+      "id": "sha256_tender_seal",
+      "name": "Human-Confirmed SHA-256 Tender Sealing",
+      "description": "Seals an immutable SHA-256 tender dossier with private verification PIN stored strictly in sly_data."
+    }
+  ],
+  "agenticWeb": {
+    "manifest": "https://walligun.github.io/civicsurvey-agentic-web/agent-manifest.json",
+    "network": "https://walligun.github.io/civicsurvey-agentic-web/civicsurvey_desk"
+  }
+}

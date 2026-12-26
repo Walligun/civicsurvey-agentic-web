@@ -1,0 +1,90 @@
+{
+  "brand": "CivicSurvey MBIS Assistant",
+  "networks": [
+    {
+      "name": "civicsurvey_desk",
+      "front_man": "civicsurvey_coordinator",
+      "hocon": "./civicsurvey_desk.network.json",
+      "description": "Audit Hong Kong MBIS building floor-plan defects, compute HKD repair BOQ and embodied carbon savings, seal SHA-256 tender dossiers, and federate quotes with GreenBid and CarbonPulse Oracle.",
+      "tags": [
+        "agentified-website",
+        "built-environment",
+        "building-safety",
+        "embodied-carbon",
+        "hong-kong-mbis"
+      ],
+      "sample_queries": [
+        "Which Class A immediate hazards exist on Harbourview Mansion right now, and what is the total HKD BOQ and embodied CO2e saved?",
+        "Switch DEF-004 to low-carbon FSC timber fire doors and show how much embodied carbon we save.",
+        "Log a Class B concrete spalling defect of 10 m2 on the transfer corridor soffit with 26% moisture and 2.1 mm cracks.",
+        "Seal the MBIS tender dossier under signatory Pak Wai Cheung, Registered Inspector, with target close date 2027-02-28.",
+        "Ask CarbonPulse Oracle for the lowest-carbon electricity window in East Asia for scheduling our 6.5 kW concrete breakers.",
+        "Can you file Form MBI-1 directly with the Hong Kong Buildings Department or take online tender deposits?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://carbonpulse-oracle-262249810904.us-central1.run.app",
+    "https://walligun.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "civicsurvey_desk",
+    "front_man": "civicsurvey_coordinator",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f3d3e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "civicsurvey_desk",
+        "front_man": "civicsurvey_coordinator",
+        "aliases": [
+          "civicsurvey_desk",
+          "civicsurvey_coordinator"
+        ],
+        "url": "civicsurvey_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_inspection_state",
+      "get_mbis_rules",
+      "compute_mbis_risk",
+      "log_defect_pin",
+      "update_remedial_plan",
+      "seal_tender_dossier",
+      "revoke_tender_dossier"
+    ]
+  }
+}

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OAW Mesh Inspector — Open-Source MVP 0.3 Conformance &amp; Topology Visualizer</title>
+  <meta name="description" content="Zero-key, zero-dependency browser workbench and MIT CLI to audit any Open Agentic Website (MVP Profile 0.3), verify CORS/manifests/sly_data rules, visualize its multi-agent SVG topology, and export a SHA-256 verification badge.">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .url-bar { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .url-bar input { flex: 1; min-width: 260px; padding: 11px 14px; border: 1px solid #bfd0cb; border-radius: 8px; font-family: var(--font-mono); font-size: 0.9rem; }
+    .inspector-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+    .verdict-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 20px; border-radius: 12px; margin-top: 18px; border: 1px solid var(--border); background: #ffffff; }
+    .verdict-banner.is-pass { border-left: 6px solid #047857; background: #ecfdf5; }
+    .verdict-banner.is-fail { border-left: 6px solid #b91c1c; background: #fef2f2; }
+    .status-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; }
+    .st-pass { background: #d1fae5; color: #065f46; }
+    .st-warn { background: #fef3c7; color: #92400e; }
+    .st-fail { background: #fee2e2; color: #991b1b; }
+    .st-info { background: #e2e8f0; color: #334155; }
+    .topo-svg { width: 100%; height: auto; display: block; border-radius: 10px; background: #f8faf8; border: 1px solid var(--border); }
+    .code-box { font-family: var(--font-mono); font-size: 0.78rem; background: #102020; color: #d1fae5; padding: 12px 14px; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+    @media (max-width: 960px) { .inspector-grid { grid-template-columns: 1fr; } }
+  </style>
+  <script type="module" src="./inspector.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.svg" alt="" width="34" height="34">
+        <div>
+          <strong>OAW Mesh Inspector</strong>
+          <span>Community Open-Source Validator &amp; Topology Visualizer · MIT</span>
+        </div>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../index.html">← CivicSurvey Desk</a>
+        <a href="../greenbid/index.html">GreenBid Peer</a>
+        <a href="./index.html" class="is-current">OAW Mesh Inspector</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-card">
+      <div class="hero-copy" style="width:100%;">
+        <p class="eyebrow">OPEN-SOURCE COMMUNITY TOOL · ZERO-KEY BROWSER AUDITOR + NODE CLI</p>
+        <h1>Inspect Any Open Agentic Website (MVP Profile 0.3)</h1>
+        <p class="hero-sub">
+          Paste any Open Agentic Website URL below to test live browser CORS retrieval, run deterministic MVP Profile 0.3 interoperability checks (manifest, Neuro SAN graph, peer allowlists, <code>sly_data</code> privacy rules, secret scan), visualize its agent &amp; cross-origin topology graph, and generate a SHA-256 fingerprint badge. Also ships as a standalone CLI: <code>node scripts/oaw-inspector.mjs &lt;url&gt;</code>.
+        </p>
+        <form id="inspect-form" class="url-bar">
+          <input id="inspect-url" type="url" required placeholder="https://walligun.github.io/civicsurvey-agentic-web/" aria-label="Open Agentic Website URL">
+          <button type="submit" class="btn-primary">Audit Live Site</button>
+        </form>
+        <div class="preset-row" aria-label="Quick presets">
+          <button type="button" class="filter-pill" data-preset="civicsurvey">Preset: CivicSurvey (This Repo)</button>
+          <button type="button" class="filter-pill" data-preset="greenbid">Preset: GreenBid Peer (This Repo)</button>
+          <button type="button" class="filter-pill" data-preset="carbonpulse">Preset: CarbonPulse Oracle (3rd-Party)</button>
+          <button type="button" class="filter-pill" data-preset="repaircafe">Preset: Harborlight Repair Café (3rd-Party)</button>
+        </div>
+        <p id="inspect-status" class="form-feedback" role="status"></p>
+      </div>
+    </section>
+
+    <section id="verdict-banner" class="verdict-banner" hidden>
+      <div>
+        <strong id="verdict-title" style="font-size:1.15rem;">--</strong>
+        <p id="verdict-sub" class="panel-sub" style="margin-top:4px;">--</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btn-copy-badge" type="button" class="btn-secondary">Copy Markdown Badge</button>
+        <button id="btn-dl-report" type="button" class="btn-primary">Download JSON Receipt</button>
+      </div>
+    </section>
+
+    <section class="inspector-grid">
+      <div class="panel">
+        <h2>Interactive Multi-Agent &amp; Cross-Origin Topology</h2>
+        <p class="panel-sub">Green = front agent · Teal = internal specialist · Slate = website actions · Amber = cross-origin consent-gated peer.</p>
+        <div id="topology-canvas" style="margin-top:12px;"></div>
+        <div style="margin-top:14px;">
+          <h3 style="margin:0 0 6px; font-size:0.92rem;">Web Crypto SHA-256 Artifact Fingerprints</h3>
+          <pre id="fingerprint-box" class="code-box">Run an audit above to compute SHA-256 digests for agent-manifest.json and the resolved network file.</pre>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>MVP Profile 0.3 Conformance Checks</h2>
+        <p class="panel-sub">Deterministic checks aligned with Worldwide Agentic Web MVP 0.3 (§2–§6).</p>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Status</th>
+                <th>Spec</th>
+                <th>Diagnostic</th>
+              </tr>
+            </thead>
+            <tbody id="checks-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>OAW Mesh Inspector</strong> — Reusable MIT-licensed developer tool built alongside CivicSurvey for the Open Agentic Web Challenge.</p>
+      <p><a href="../index.html">Back to CivicSurvey Desk</a> · <a href="../greenbid/index.html">GreenBid Peer</a></p>
+    </div>
+  </footer>
+</body>
+</html>

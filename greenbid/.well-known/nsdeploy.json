@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "greenbid_exchange",
+      "front_man": "greenbid_assistant",
+      "aliases": [
+        "greenbid_exchange",
+        "greenbid_assistant"
+      ],
+      "url": "greenbid_exchange"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

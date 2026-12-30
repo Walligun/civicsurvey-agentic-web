@@ -169,6 +169,59 @@ export class SurveyData {
     },
   });
 
+  // v3.0 Hong Kong grid electricity emission benchmarks for CarbonPulse Oracle (Hop 2).
+  static CARBON_GRID_BENCHMARKS = Object.freeze({
+    clp: Object.freeze({
+      id: "clp",
+      code: "CLP",
+      name: "CLP Power Hong Kong",
+      zhName: "中華電力 (九龍及新界)",
+      region: "Kowloon & New Territories (Hung Hom Site Grid)",
+      factorKgPerKwh: 0.50,
+      offPeakReductionPct: 22,
+      optimalWindow: "02:00–06:00 & 13:00–15:00 HKT",
+    }),
+    hke: Object.freeze({
+      id: "hke",
+      code: "HKE",
+      name: "HK Electric (HKE)",
+      zhName: "香港電燈 (香港島及南丫島)",
+      region: "Hong Kong Island & Lamma Grid",
+      factorKgPerKwh: 0.59,
+      offPeakReductionPct: 18,
+      optimalWindow: "01:00–05:30 & 13:30–15:30 HKT",
+    }),
+  });
+
+  // v3.0 Alkali-Activated Geopolymer ultra-low-carbon repair rates (HKSMM4 Sec. VII / BEAM Plus Pathway).
+  static GEOPOLYMER_RATES = Object.freeze({
+    "spalling-repair": Object.freeze({
+      rateHkd: 4920,
+      co2KgPerUnit: 28,
+      spec: "Alkali-Activated Slag/Fly-Ash Geopolymer Structural Mortar + Recycled Rebar",
+    }),
+    "mosaic-tile-rendering": Object.freeze({
+      rateHkd: 2180,
+      co2KgPerUnit: 16,
+      spec: "Geopolymer Mineral Silicate Zero-VOC Breathable Render",
+    }),
+    "waterproofing-membrane": Object.freeze({
+      rateHkd: 1760,
+      co2KgPerUnit: 18,
+      spec: "Bio-Elastomeric Cool-Roof Membrane on Geopolymer Levelling Screed (SRI >= 88)",
+    }),
+    "fire-door-upgrade": Object.freeze({
+      rateHkd: 14400,
+      co2KgPerUnit: 64,
+      spec: "Reclaimed FSC Hardwood + Mineral-Core 60-Min FRP Assembly",
+    }),
+    "drainage-stack-repipe": Object.freeze({
+      rateHkd: 2680,
+      co2KgPerUnit: 22,
+      spec: "100% Recycled Post-Industrial Acoustic HDPE Stack System",
+    }),
+  });
+
   // Initial inspected defects for the synthetic Hong Kong tenement block.
   static INITIAL_DEFECTS = Object.freeze([
     {

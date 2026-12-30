@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicSurvey AI — 90-Second Devpost Demo Recording Teleprompter v2.0 (US$10,000 OAW)</title>
+<style>
+  :root { --bg: #070c16; --panel: #101828; --card: #1d2939; --line: #344054; --ink: #f8fafc; --muted: #98a2b3; --cyan: #22d3ee; --green: #34d399; --amber: #fbbf24; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); padding: 20px; }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; font-weight: 800; }
+  .sub { font-size: .86rem; color: var(--muted); margin: 4px 0 14px; }
+  .preflight { display: flex; flex-wrap: wrap; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 11px 15px; margin-bottom: 14px; font-size: .8rem; color: #cbd5e1; }
+  .preflight label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .timer-bar { display: flex; justify-content: space-between; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 13px 18px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; position: sticky; top: 10px; z-index: 10; }
+  .clock { font-family: ui-monospace, monospace; font-size: 2rem; font-weight: 900; color: var(--cyan); }
+  .pace-bg { width: 100%; height: 7px; background: var(--card); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .pace-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width .25s linear; }
+  .btn { background: var(--cyan); color: #052e2b; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: .84rem; }
+  .btn-ghost { background: var(--card); color: #fff; border: 1px solid var(--line); }
+  .cue { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; transition: .2s; }
+  .cue.now { border-color: var(--green); background: rgba(16,185,129,.12); box-shadow: 0 0 24px rgba(16,185,129,.18); }
+  .cue-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; flex-wrap: wrap; }
+  .time-pill { font-family: ui-monospace, monospace; font-size: .78rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--card); color: var(--amber); }
+  .screen-cue { font-size: .8rem; color: #67e8f9; font-weight: 700; }
+  .vo { font-size: 1.15rem; line-height: 1.65; color: #f8fafc; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 CivicSurvey AI × GreenBid — 90-Second One-Take Teleprompter v2.0</h1>
+  <div class="sub">Cognizant × MIT NANDA Open Agentic Web Challenge (US$10,000 Cash · Deadline 2027-01-12) · Shortcuts: <strong>Space</strong> Start/Pause · <strong>R</strong> Reset · Live: <a href="https://walligun.github.io/civicsurvey-agentic-web/" target="_blank" style="color:#22d3ee">walligun.github.io/civicsurvey-agentic-web/</a></div>
+
+  <div class="preflight">
+    <strong style="color:var(--amber)">Pre-Flight Check:</strong>
+    <label><input type="checkbox"> 1080p 16:9 Screen Recorder Ready</label>
+    <label><input type="checkbox"> Tab 1: CivicSurvey Live Site</label>
+    <label><input type="checkbox"> Tab 2: /inspector/ (27/27 Green)</label>
+    <label><input type="checkbox"> Mic Tested (Clear Voice, No Reverb)</label>
+  </div>
+
+  <div class="timer-bar">
+    <div style="flex:1;min-width:220px">
+      <div><span class="clock" id="clk">00:00</span> <span style="color:var(--muted);font-size:.84rem">/ 01:30 target (~155 WPM · 232 words)</span></div>
+      <div class="pace-bg"><div class="pace-fill" id="paceFill"></div></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="btnStart" onclick="toggleTimer()">▶ Start 90s (Space)</button>
+      <button class="btn btn-ghost" onclick="resetTimer()">↺ Reset (R)</button>
+      <button class="btn btn-ghost" onclick="copyFullScript()">📋 Copy Script</button>
+      <a class="btn btn-ghost" href="https://walligun.github.io/civicsurvey-agentic-web/" target="_blank" style="text-decoration:none">🌐 Live Demo ↗</a>
+      <a class="btn btn-ghost" href="https://walligun.github.io/civicsurvey-agentic-web/inspector/" target="_blank" style="text-decoration:none">🔍 27/27 Inspector ↗</a>
+    </div>
+  </div>
+
+  <div id="cues"></div>
+</div>
+
+<script>
+const CUES = [
+  { s:0, e:15, title:'1. Hook & Hong Kong MBIS Pain', screen:'Show CivicSurvey interactive SVG floorplan of Harbourview Mansion', vo:'"Over 28,000 aging residential buildings in Hong Kong face mandatory building safety inspections, yet volunteer homeowner committees still juggle spreadsheets, opaque renovation quotes, and zero carbon visibility—without wanting to hand private tender reserves to a centralized SaaS broker."' },
+  { s:15, e:34, title:'2. Zero-Key Workbench + 3-Agent Neuro SAN Architecture', screen:'Click defect pin on SVG floorplan → highlight 3 agents (Coordinator, MBIS Specialist, isolated Tender Seal Officer)', vo:'"CivicSurvey solves this directly in the browser under Open Agentic Web MVP Profile 0.3. Our 3-agent Neuro SAN desk separates reversible floorplan defect pinning and HKSMM4 cost-and-carbon calculations from irreversible tender sealing—which runs inside an isolated specialist protected by optimistic ledger versioning, human confirmation dialogs, and deny-by-default sly_data so secret authorization PINs never touch an LLM prompt."' },
+  { s:34, e:58, title:'3. Live Cross-Origin Federation (CarbonPulse + GreenBid)', screen:'Show Consent Card for CarbonPulse Oracle & GreenBid Exchange quote window', vo:'"Because building retrofits span independent organizations, CivicSurvey federates live across origins. After an explicit Visitor Consent Card, it queries the independent CarbonPulse Oracle for low-carbon demolition hours—and negotiates verified low-carbon eco-materials with our federated peer site GreenBid Exchange, where contact details stay strictly inside GreenBid’s confirmed partner window."' },
+  { s:58, e:76, title:'4. Community Open-Source Tool — OAW Mesh Inspector', screen:'Switch tab to /inspector/ → show live 27/27 ALL-GREEN PASS & interactive SVG topology graph', vo:'"To give back to the ecosystem, we also shipped OAW Mesh Inspector—a zero-dependency browser auditor and Node CLI that verifies any Open Agentic Website across all 27 MVP Profile 0.3 checks, renders its multi-agent cross-origin topology graph, and exports SHA-256 cryptographic conformance receipts."' },
+  { s:76, e:90, title:'5. Strong Close (Built at PolyU Surveying)', screen:'Show sealed SHA-256 dossier receipt + CivicSurvey landing banner', vo:'"Zero centralized broker, zero secret leakage, 27 out of 27 checks passing live over HTTPS. CivicSurvey × GreenBid—turning open agentic protocols into safer, greener cities. Thank you."' }
+];
+let sec = 0, timer = null;
+function renderCues(){
+  document.getElementById('cues').innerHTML = CUES.map((c, i) => `
+    <div class="cue ${sec >= c.s && sec < c.e && timer ? 'now' : ''}" id="cue-${i}">
+      <div class="cue-head">
+        <div><span class="time-pill">0:${String(c.s).padStart(2,'0')} – 0:${String(c.e).padStart(2,'0')}</span> <strong style="margin-left:8px">${c.title}</strong></div>
+        <div class="screen-cue">📺 On Screen: ${c.screen}</div>
+      </div>
+      <div class="vo">${c.vo}</div>
+    </div>
+  `).join('');
+}
+function updateClock(){
+  const m = Math.floor(sec/60), s = sec%60;
+  document.getElementById('clk').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  document.getElementById('paceFill').style.width = `${Math.min(100, (sec / 90) * 100)}%`;
+  CUES.forEach((c, i) => {
+    const el = document.getElementById('cue-' + i);
+    if (el) {
+      const active = sec >= c.s && sec < c.e;
+      el.classList.toggle('now', active);
+      if (active && timer) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+}
+function toggleTimer(){
+  if (timer) { clearInterval(timer); timer = null; document.getElementById('btnStart').textContent = '▶ Resume (Space)'; return; }
+  document.getElementById('btnStart').textContent = '⏸ Pause (Space)';
+  updateClock();
+  timer = setInterval(() => {
+    sec++; updateClock();
+    if (sec >= 90) { clearInterval(timer); timer = null; document.getElementById('btnStart').textContent = '✅ 90s Done!'; }
+  }, 1000);
+}
+function resetTimer(){ clearInterval(timer); timer = null; sec = 0; document.getElementById('btnStart').textContent = '▶ Start 90s (Space)'; renderCues(); updateClock(); }
+function copyFullScript(){
+  const txt = CUES.map(c => `[0:${String(c.s).padStart(2,'0')}-0:${String(c.e).padStart(2,'0')}] ${c.title}\n${c.vo}`).join('\n\n');
+  navigator.clipboard.writeText(txt).then(() => alert('Copied full 90-second script!'));
+}
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.code === 'Space') { e.preventDefault(); toggleTimer(); }
+  if (e.key === 'r' || e.key === 'R') { resetTimer(); }
+});
+renderCues();
+</script>
+</body>
+</html>

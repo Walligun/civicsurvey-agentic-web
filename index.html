@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CivicSurvey — Open Agentic Building Safety &amp; Low-Carbon MBIS Tendering Desk</title>
-  <meta name="description" content="Open Agentic Website (MVP Profile 0.3) for Hong Kong Mandatory Building Inspection Scheme (Cap. 123) floor-plan defect auditing, embodied-carbon repair BOQ, SHA-256 tender sealing, and cross-origin agent federation.">
+  <title>CivicSurvey v3.0 — Open Agentic Building Safety &amp; Low-Carbon MBIS Tendering Desk</title>
+  <meta name="description" content="CivicSurvey AI × GreenBid v3.0 Open Agentic Website (MVP Profile 0.3) for Hong Kong Mandatory Building Inspection Scheme (Cap. 123) floor-plan defect auditing, 4-hop cross-origin mesh replay, OPC/GGBS/Geopolymer embodied-carbon BOQ, SHA-256 tender sealing, and printable bilingual Cap. 123 + HKSMM4 + BEAM Plus certificates.">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="agent-manifest" href="./agent-manifest.json">
   <link rel="stylesheet" href="./styles.css">
@@ -18,11 +18,12 @@
         <img src="./favicon.svg" alt="" width="34" height="34">
         <div>
           <strong>CivicSurvey</strong>
-          <span>Open Agentic MBIS Desk · MVP 0.3</span>
+          <span>Open Agentic MBIS Desk · v3.0 · MVP 0.3</span>
         </div>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="./index.html" class="is-current">CivicSurvey Desk</a>
+        <a href="#mesh-v3-panel">v3.0 Mesh &amp; Carbon</a>
         <a id="link-greenbid" href="./greenbid/index.html">GreenBid Peer</a>
         <a id="link-inspector" href="./inspector/index.html">OAW Mesh Inspector</a>
         <a id="link-carbonpulse" href="https://carbonpulse-oracle-262249810904.us-central1.run.app/" target="_blank" rel="noopener noreferrer">CarbonPulse Oracle ↗</a>
@@ -43,11 +44,12 @@
           <span class="pill pill-teal">3-Agent Neuro SAN Network</span>
           <span class="pill pill-amber">Human-Confirmed SHA-256 Seals</span>
           <span class="pill pill-slate">Deny-by-Default sly_data PIN</span>
-          <span class="pill pill-emerald">Cross-Origin Consent Cards</span>
+          <span class="pill pill-emerald">4-Hop Cross-Origin Mesh · v3.0</span>
         </div>
       </div>
       <div class="hero-actions">
         <button id="btn-switch-all-eco" type="button" class="btn-primary">Optimize All to Low-Carbon Spec</button>
+        <button id="btn-print-certificate" type="button" class="btn-eco">Print Bilingual Tender Certificate</button>
         <button id="btn-export-json" type="button" class="btn-secondary">Export Inspection JSON</button>
         <a href="./inspector/index.html?preset=civicsurvey" class="btn-ghost">Inspect Live Manifest &amp; Graph →</a>
       </div>
@@ -115,6 +117,72 @@
           </ul>
         </div>
       </aside>
+    </section>
+
+    <section id="mesh-v3-panel" class="panel mesh-v3-panel" aria-labelledby="mesh-v3-heading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">CIVICSURVEY AI × GREENBID v3.0 · 4-HOP CROSS-ORIGIN FEDERATION &amp; CARBON COMPARATOR</p>
+          <h2 id="mesh-v3-heading">Agentic Mesh Negotiation Replay &amp; HK$ / tCO₂e Comparator</h2>
+          <p class="panel-sub">Traces live cross-origin federation across CivicSurvey, CarbonPulse Oracle (CLP 0.50 / HKE 0.59 kg CO₂e/kWh), GreenBid Eco-Materials, and isolated SHA-256 tender sealing — synchronized in real time with the floor-plan ledger.</p>
+        </div>
+        <div class="mesh-v3-controls">
+          <label class="mesh-control-label" for="mesh-grid-select">
+            <span>HK Grid Oracle</span>
+            <select id="mesh-grid-select">
+              <option value="clp" selected>CLP Power — 0.50 kg CO₂e/kWh (Kowloon / NT)</option>
+              <option value="hke">HK Electric — 0.59 kg CO₂e/kWh (HK Island)</option>
+            </select>
+          </label>
+          <label class="mesh-control-label" for="mesh-pack-select">
+            <span>Target Repair Pack</span>
+            <select id="mesh-pack-select">
+              <option value="opc-baseline">OPC Baseline (Conventional Cap. 123)</option>
+              <option value="ggbs-40" selected>40% GGBS Eco Pack (CIC Platinum)</option>
+              <option value="geopolymer">Geopolymer Ultra-Low-CO₂ (Alkali-Activated)</option>
+            </select>
+          </label>
+          <button id="btn-mesh-replay" type="button" class="btn-primary">▶ Replay 4-Hop Mesh</button>
+          <button id="btn-mesh-certificate" type="button" class="btn-eco">Print Cap. 123 Certificate</button>
+        </div>
+      </div>
+
+      <div id="mesh-hops-grid" class="mesh-hops-grid" aria-label="4-hop cross-origin federation steps"></div>
+
+      <div class="mesh-wire-box">
+        <div class="mesh-wire-head">
+          <strong>Live Sanitized OAW Wire Trace (Zero PII · Private PIN Redacted)</strong>
+          <span id="mesh-grid-summary" class="mesh-grid-summary">Loading CLP / HKE grid comparison…</span>
+        </div>
+        <pre id="mesh-trace-log" class="mesh-trace-log"></pre>
+      </div>
+
+      <div class="comparator-block">
+        <div class="comparator-head">
+          <div>
+            <h3>Live HK$ vs Embodied Carbon (tCO₂e) Repair Pack Comparator</h3>
+            <p class="panel-sub">Click any repair pack to focus Hop 3 &amp; Hop 4 and pre-configure your printable HKSMM4 + BEAM Plus certificate.</p>
+          </div>
+          <p id="cert-status-msg" class="form-feedback cert-status" role="status"></p>
+        </div>
+        <div id="comparator-cards" class="comparator-cards"></div>
+        <div class="table-wrap">
+          <table class="ledger-table comparator-table">
+            <thead>
+              <tr>
+                <th>Repair Pack Spec</th>
+                <th>Est. BOQ (HK$)</th>
+                <th>Per-Unit Levy (72 Units)</th>
+                <th>Embodied Carbon (tCO₂e)</th>
+                <th>CO₂e Saved vs OPC</th>
+                <th>Abatement Cost</th>
+                <th>HKSMM4 &amp; BEAM Plus Pathway</th>
+              </tr>
+            </thead>
+            <tbody id="comparator-table-body"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section class="panel ledger-panel" aria-label="Building defect ledger">
@@ -255,7 +323,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>CivicSurvey</strong> — Open Agentic Web Challenge (MVP Profile 0.3) · MIT Licensed · Synthetic public-good demo data only (not official statutory certification).</p>
+      <p><strong>CivicSurvey v3.0</strong> — Open Agentic Web Challenge (MVP Profile 0.3 · 27/27 OAW Compliant) · MIT Licensed · Synthetic public-good demo data only (not official statutory certification).</p>
       <p>
         <a href="./agent-manifest.json">agent-manifest.json</a> ·
         <a href="./civicsurvey_desk.network.json">civicsurvey_desk.network.json</a> ·

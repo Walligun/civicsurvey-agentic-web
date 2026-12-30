@@ -4,11 +4,16 @@
 import { SurveyData } from "./survey-data.js";
 import { SurveyStore } from "./survey-store.js";
 import { FloorplanSvg } from "./floorplan-svg.js";
+import { MeshV3 } from "./mesh-v3.js";
 
 export class CivicSurveyPage {
   constructor() {
     this.store = new SurveyStore();
     this.bound = false;
+    this.selectedGridId = "clp";
+    this.selectedPackId = "ggbs-40";
+    this.activeHop = 1;
+    this.replayTimers = [];
     this.initDom();
   }
 
@@ -139,6 +144,43 @@ export class CivicSurveyPage {
         a.download = `civicsurvey-${SurveyData.BUILDING.id}-v${snapshot.version}.json`;
         a.click();
         URL.revokeObjectURL(url);
+      });
+    }
+
+    const gridSelect = document.getElementById("mesh-grid-select");
+    if (gridSelect) {
+      gridSelect.addEventListener("change", () => {
+        this.selectedGridId = gridSelect.value === "hke" ? "hke" : "clp";
+        this.activeHop = 2;
+        this.renderMeshV3();
+      });
+    }
+
+    const packSelect = document.getElementById("mesh-pack-select");
+    if (packSelect) {
+      packSelect.addEventListener("change", () => {
+        this.setSelectedPack(packSelect.value);
+      });
+    }
+
+    const replayBtn = document.getElementById("btn-mesh-replay");
+    if (replayBtn) {
+      replayBtn.addEventListener("click", () => {
+        this.replayFederationMesh();
+      });
+    }
+
+    const printCertBtn = document.getElementById("btn-print-certificate");
+    if (printCertBtn) {
+      printCertBtn.addEventListener("click", () => {
+        this.openPrintableCertificate();
+      });
+    }
+
+    const meshCertBtn = document.getElementById("btn-mesh-certificate");
+    if (meshCertBtn) {
+      meshCertBtn.addEventListener("click", () => {
+        this.openPrintableCertificate();
       });
     }
   }
@@ -303,6 +345,295 @@ export class CivicSurveyPage {
     this.renderSelectedDetail(summary.items);
     this.renderDefectTable(summary.items);
     this.renderDossiers();
+    this.renderMeshV3();
+  }
+
+  setSelectedPack(packId) {
+    const valid = ["opc-baseline", "ggbs-40", "geopolymer"];
+    this.selectedPackId = valid.includes(packId) ? packId : "ggbs-40";
+    const packSelect = document.getElementById("mesh-pack-select");
+    if (packSelect) {
+      packSelect.value = this.selectedPackId;
+    }
+    this.activeHop = 3;
+    this.renderMeshV3();
+  }
+
+  setSelectedGrid(gridId) {
+    this.selectedGridId = gridId === "hke" ? "hke" : "clp";
+    const gridSelect = document.getElementById("mesh-grid-select");
+    if (gridSelect) {
+      gridSelect.value = this.selectedGridId;
+    }
+    this.activeHop = 2;
+    this.renderMeshV3();
+  }
+
+  replayFederationMesh() {
+    for (const timer of this.replayTimers) {
+      clearTimeout(timer);
+    }
+    this.replayTimers = [];
+    const steps = [1, 2, 3, 4];
+    steps.forEach((hop, idx) => {
+      const t = setTimeout(() => {
+        this.activeHop = hop;
+        this.renderMeshV3();
+      }, idx * 550);
+      this.replayTimers.push(t);
+    });
+    this.activeHop = 1;
+    this.renderMeshV3();
+  }
+
+  async generateCertificate(dossier = null) {
+    const snapshot = this.getState();
+    const activeDossier = dossier || this.store.dossiers.find((d) => d.status === "sealed") || null;
+    const payload = await MeshV3.buildCertificatePayload(snapshot, {
+      gridId: this.selectedGridId,
+      packId: this.selectedPackId,
+      dossier: activeDossier,
+    });
+    const html = MeshV3.buildCertificateHtml(payload);
+    return { payload, html };
+  }
+
+  async openPrintableCertificate(dossier = null) {
+    const { payload, html } = await this.generateCertificate(dossier);
+    const statusEl = document.getElementById("cert-status-msg");
+    if (statusEl) {
+      statusEl.textContent = `Certificate ${payload.certificateRef} ready · ${payload.hashEngine}: ${payload.certificateSha256.slice(0, 16)}…`;
+      statusEl.className = "form-feedback cert-status is-ok";
+    }
+    if (typeof window === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined") {
+      return { payload, html };
+    }
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, "_blank");
+    if (win) {
+      win.addEventListener?.("load", () => {
+        try {
+          win.focus();
+          win.print();
+        } catch {
+          // User can trigger browser print directly from the certificate tab.
+        }
+      }, { once: true });
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } else {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `civicsurvey-${payload.certificateRef}-certificate.html`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      if (statusEl) {
+        statusEl.textContent = `Popup blocked — downloaded ${payload.certificateRef} printable HTML certificate (SHA-256 ${payload.certificateSha256.slice(0, 16)}…).`;
+      }
+    }
+    return { payload, html };
+  }
+
+  renderMeshV3() {
+    const hopsGrid = document.getElementById("mesh-hops-grid");
+    const traceLog = document.getElementById("mesh-trace-log");
+    const gridSummary = document.getElementById("mesh-grid-summary");
+    const cardsBox = document.getElementById("comparator-cards");
+    const compBody = document.getElementById("comparator-table-body");
+    if (!hopsGrid && !cardsBox && !compBody) return;
+
+    const latestSealed = this.store.dossiers.find((d) => d.status === "sealed") || null;
+    const snapshot = this.getState();
+    const trace = MeshV3.buildFederationTrace(snapshot, {
+      gridId: this.selectedGridId,
+      packId: this.selectedPackId,
+      latestDossier: latestSealed,
+    });
+    const comp = trace.comparator;
+
+    if (gridSummary) {
+      gridSummary.textContent = `Active: ${comp.grid.active.code} ${comp.grid.active.factorKgPerKwh.toFixed(2)} kg CO₂e/kWh · CLP 0.50 (${comp.grid.clp.baselineKg} kg) vs HKE 0.59 (${comp.grid.hke.baselineKg} kg) · Off-peak saves ${comp.grid.active.savedFormatted}`;
+    }
+
+    if (hopsGrid) {
+      hopsGrid.replaceChildren();
+      for (const hop of trace.hops) {
+        const card = document.createElement("article");
+        card.className = `mesh-hop-card is-${hop.status}${hop.hop === this.activeHop ? " is-active" : ""}`;
+        card.setAttribute("data-hop", String(hop.hop));
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("role", "button");
+
+        const top = document.createElement("div");
+        top.className = "mesh-hop-top";
+        const code = document.createElement("span");
+        code.className = "mesh-hop-code";
+        code.textContent = hop.code;
+        const origin = document.createElement("span");
+        origin.className = "mesh-hop-origin";
+        origin.textContent = hop.origin;
+        top.append(code, origin);
+
+        const h3 = document.createElement("h3");
+        h3.textContent = hop.title;
+
+        const headline = document.createElement("p");
+        headline.className = "mesh-hop-headline";
+        headline.textContent = hop.headline;
+
+        const detail = document.createElement("p");
+        detail.className = "mesh-hop-detail";
+        detail.textContent = hop.detail;
+
+        const badge = document.createElement("span");
+        badge.className = "mesh-hop-badge";
+        badge.textContent = hop.consentBadge;
+
+        card.append(top, h3, headline, detail, badge);
+        card.addEventListener("click", () => {
+          this.activeHop = hop.hop;
+          this.renderMeshV3();
+        });
+        card.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            this.activeHop = hop.hop;
+            this.renderMeshV3();
+          }
+        });
+        hopsGrid.appendChild(card);
+      }
+    }
+
+    if (traceLog) {
+      const lines = trace.hops.map((h) => {
+        const marker = h.hop === this.activeHop ? "▶" : "·";
+        return `${marker} [${h.code}] ${h.wirePreview}`;
+      });
+      traceLog.textContent = lines.join("\n");
+    }
+
+    if (cardsBox) {
+      cardsBox.replaceChildren();
+      for (const pack of comp.packs) {
+        const isSelected = pack.id === this.selectedPackId;
+        const card = document.createElement("article");
+        card.className = `pack-card${isSelected ? " is-selected" : ""}`;
+        card.setAttribute("data-pack-id", pack.id);
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("role", "button");
+
+        const top = document.createElement("div");
+        top.className = "pack-card-top";
+        const titleWrap = document.createElement("div");
+        const h4 = document.createElement("h4");
+        h4.textContent = pack.label;
+        const zh = document.createElement("span");
+        zh.className = "pack-card-zh";
+        zh.textContent = pack.zhLabel;
+        titleWrap.append(h4, zh);
+
+        const badge = document.createElement("span");
+        badge.className = "pack-badge";
+        badge.textContent = isSelected ? "Active Spec" : pack.badge;
+        top.append(titleWrap, badge);
+
+        const metrics = document.createElement("div");
+        metrics.className = "pack-metrics";
+        const m1 = document.createElement("div");
+        const m1Val = document.createElement("span");
+        m1Val.className = "pack-metric-val";
+        m1Val.textContent = pack.costFormatted;
+        const m1Sub = document.createElement("span");
+        m1Sub.className = "pack-metric-sub";
+        m1Sub.textContent = `${pack.perUnitLevyFormatted}/unit (${pack.costDeltaFormatted})`;
+        m1.append(m1Val, m1Sub);
+
+        const m2 = document.createElement("div");
+        const m2Val = document.createElement("span");
+        m2Val.className = "pack-metric-val";
+        m2Val.textContent = pack.embodiedCo2Formatted;
+        const m2Sub = document.createElement("span");
+        m2Sub.className = "pack-metric-sub";
+        m2Sub.textContent = pack.co2ReductionPct > 0
+          ? `-${pack.co2ReductionPct}% (-${pack.co2SavedFormatted})`
+          : "Baseline (0% reduction)";
+        m2.append(m2Val, m2Sub);
+        metrics.append(m1, m2);
+
+        const bars = document.createElement("div");
+        bars.className = "pack-bar-group";
+
+        const costPct = Math.round((pack.costHkd / comp.maxCostHkd) * 100);
+        const co2Pct = Math.round((pack.embodiedCo2Kg / comp.maxCo2Kg) * 100);
+
+        const costBarRow = document.createElement("div");
+        costBarRow.className = "pack-bar-row";
+        const costLbl = document.createElement("span");
+        costLbl.textContent = `BOQ Cost Index (${costPct}% of max pack)`;
+        const costTrack = document.createElement("div");
+        costTrack.className = "pack-bar-track";
+        const costFill = document.createElement("div");
+        costFill.className = "pack-bar-fill-cost";
+        costFill.style.width = `${costPct}%`;
+        costTrack.appendChild(costFill);
+        costBarRow.append(costLbl, costTrack);
+
+        const co2BarRow = document.createElement("div");
+        co2BarRow.className = "pack-bar-row";
+        const co2Lbl = document.createElement("span");
+        co2Lbl.textContent = `Embodied Carbon (${co2Pct}% of OPC baseline)`;
+        const co2Track = document.createElement("div");
+        co2Track.className = "pack-bar-track";
+        const co2Fill = document.createElement("div");
+        co2Fill.className = `pack-bar-fill-co2${pack.id === "opc-baseline" ? " is-baseline" : ""}`;
+        co2Fill.style.width = `${co2Pct}%`;
+        co2Track.appendChild(co2Fill);
+        co2BarRow.append(co2Lbl, co2Track);
+
+        bars.append(costBarRow, co2BarRow);
+
+        const specNote = document.createElement("p");
+        specNote.className = "pack-spec-note";
+        specNote.textContent = `${pack.beamPlusTier} · ${pack.specSummary}`;
+
+        card.append(top, metrics, bars, specNote);
+        card.addEventListener("click", () => this.setSelectedPack(pack.id));
+        card.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            this.setSelectedPack(pack.id);
+          }
+        });
+        cardsBox.appendChild(card);
+      }
+    }
+
+    if (compBody) {
+      compBody.replaceChildren();
+      for (const pack of comp.packs) {
+        const tr = document.createElement("tr");
+        if (pack.id === this.selectedPackId) {
+          tr.className = "is-selected-row";
+        }
+        const cells = [
+          `${pack.label} (${pack.zhLabel})`,
+          `${pack.costFormatted} (${pack.costDeltaFormatted})`,
+          pack.perUnitLevyFormatted,
+          pack.embodiedCo2Formatted,
+          pack.co2ReductionPct > 0 ? `-${pack.co2SavedFormatted} (-${pack.co2ReductionPct}%)` : "Baseline",
+          pack.abatementFormatted,
+          `${pack.hksmm4Ref} · ${pack.beamPlusTier}`,
+        ];
+        for (const text of cells) {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.appendChild(td);
+        }
+        tr.addEventListener("click", () => this.setSelectedPack(pack.id));
+        compBody.appendChild(tr);
+      }
+    }
   }
 
   renderSelectedDetail(items) {
@@ -464,6 +795,15 @@ export class CivicSurveyPage {
           URL.revokeObjectURL(url);
         });
         actions.appendChild(dlBtn);
+
+        const certBtn = document.createElement("button");
+        certBtn.type = "button";
+        certBtn.className = "btn-eco";
+        certBtn.textContent = "Print Sealed Certificate";
+        certBtn.addEventListener("click", () => {
+          this.openPrintableCertificate(d);
+        });
+        actions.appendChild(certBtn);
         card.appendChild(actions);
       }
 

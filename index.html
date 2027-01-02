@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CivicSurvey v3.0 — Open Agentic Building Safety &amp; Low-Carbon MBIS Tendering Desk</title>
-  <meta name="description" content="CivicSurvey AI × GreenBid v3.0 Open Agentic Website (MVP Profile 0.3) for Hong Kong Mandatory Building Inspection Scheme (Cap. 123) floor-plan defect auditing, 4-hop cross-origin mesh replay, OPC/GGBS/Geopolymer embodied-carbon BOQ, SHA-256 tender sealing, and printable bilingual Cap. 123 + HKSMM4 + BEAM Plus certificates.">
+  <title>CivicSurvey — 樓宇安全檢驗及低碳招標工作台</title>
+  <meta name="description" content="CivicSurvey AI × GreenBid — 香港強制驗樓計劃（第123章）互動平面圖、低碳物料成本與隱含碳對比、SHA-256 標書封存及雙語證書工作台。">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="agent-manifest" href="./agent-manifest.json">
   <link rel="stylesheet" href="./styles.css">
@@ -12,326 +12,356 @@
   <script type="module" src="./site.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
+  <!-- 56px Minimal Studio Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
       <a class="brand" href="./index.html">
-        <img src="./favicon.svg" alt="" width="34" height="34">
-        <div>
-          <strong>CivicSurvey</strong>
-          <span>Open Agentic MBIS Desk · v3.0 · MVP 0.3</span>
-        </div>
+        <img src="./favicon.svg" alt="" width="26" height="26">
+        <strong>CivicSurvey</strong>
       </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="./index.html" class="is-current">CivicSurvey Desk</a>
-        <a href="#mesh-v3-panel">v3.0 Mesh &amp; Carbon</a>
-        <a id="link-greenbid" href="./greenbid/index.html">GreenBid Peer</a>
-        <a id="link-inspector" href="./inspector/index.html">OAW Mesh Inspector</a>
-        <a id="link-carbonpulse" href="https://carbonpulse-oracle-262249810904.us-central1.run.app/" target="_blank" rel="noopener noreferrer">CarbonPulse Oracle ↗</a>
-        <a href="#assistant" class="nav-cta">AI Mesh Assistant ↓</a>
-      </nav>
+      <span class="topbar-divider" aria-hidden="true"></span>
+      <span id="building-notice-meta" class="building-chip" data-i18n="buildingChip">海景大廈 · 72 戶 · 1968</span>
+    </div>
+
+    <!-- 3 Clean Inline Visual KPIs -->
+    <div class="topbar-kpis" aria-label="樓宇概覽">
+      <div class="tkpi">
+        <span class="tkpi-label" data-i18n="kpiRisk">風險指數</span>
+        <div class="tkpi-val-row">
+          <strong id="kpi-risk-index" class="tkpi-val">--</strong>
+          <div class="micro-gauge" aria-hidden="true"><div id="risk-gauge-fill" class="micro-gauge-fill"></div></div>
+        </div>
+      </div>
+      <span class="topbar-divider" aria-hidden="true"></span>
+      <div class="tkpi">
+        <span class="tkpi-label" data-i18n="kpiCost">維修總額</span>
+        <div class="tkpi-val-row">
+          <strong id="kpi-total-cost" class="tkpi-val">--</strong>
+          <span id="kpi-unit-levy" class="tkpi-meta">--</span>
+        </div>
+      </div>
+      <span class="topbar-divider" aria-hidden="true"></span>
+      <div class="tkpi tkpi-eco">
+        <span class="tkpi-label" data-i18n="kpiCo2">已減隱含碳</span>
+        <div class="tkpi-val-row">
+          <strong id="kpi-co2-saved" class="tkpi-val">--</strong>
+          <span id="kpi-co2-pct" class="tkpi-meta">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="lang-switch" role="group" aria-label="語言切換">
+        <button id="lang-zh" type="button" class="lang-btn is-active">繁</button>
+        <button id="lang-en" type="button" class="lang-btn">EN</button>
+      </div>
+      <button id="btn-open-drawer" type="button" class="drawer-trigger">
+        <span class="trigger-dot" aria-hidden="true"></span>
+        <span data-i18n="techDetails">技術詳情 (OAW)</span>
+      </button>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero-card">
-      <div class="hero-copy">
-        <p class="eyebrow">HONG KONG CAP. 123 MBIS · ZERO-SERVER BROWSER MULTI-AGENT MESH</p>
-        <h1>Building Safety Inspection &amp; Low-Carbon Tender Desk</h1>
-        <p id="building-notice-meta" class="hero-sub">
-          Harbourview Mansion (Synthetic Demo) · 88 Synthetic Promenade, Hung Hom, Kowloon · Built 1968 (58 yrs, 12 storeys, 72 units) · Notice Ref <strong>MBIS-DEMO-2026-8841</strong>
-        </p>
-        <div class="hero-badges">
-          <span class="pill pill-teal">3-Agent Neuro SAN Network</span>
-          <span class="pill pill-amber">Human-Confirmed SHA-256 Seals</span>
-          <span class="pill pill-slate">Deny-by-Default sly_data PIN</span>
-          <span class="pill pill-emerald">4-Hop Cross-Origin Mesh · v3.0</span>
+  <!-- Full-Height Split Stage (Left 62% Interactive Canvas · Right 38% 3-Step Action Panel) -->
+  <main class="studio-stage">
+    <!-- LEFT 62%: Interactive Architectural Floorplan Canvas -->
+    <section class="canvas-stage" aria-label="互動樓宇檢驗平面圖">
+      <div class="canvas-hud-top">
+        <div class="canvas-title-group">
+          <h1 data-i18n="floorplanTitle">樓宇檢驗平面圖</h1>
+          <span class="canvas-hint" data-i18n="floorplanHint">點選破損點查看詳情，或點選區域新增記錄</span>
+        </div>
+        <div id="severity-filters" class="seg-filter" role="group" aria-label="按嚴重級別篩選">
+          <button type="button" data-filter="all" class="seg-btn is-active" data-i18n="filterAll">全部</button>
+          <button type="button" data-filter="Class A" class="seg-btn"><i class="sdot sdot-a"></i><span data-i18n="filterA">A 級</span></button>
+          <button type="button" data-filter="Class B" class="seg-btn"><i class="sdot sdot-b"></i><span data-i18n="filterB">B 級</span></button>
+          <button type="button" data-filter="Class C" class="seg-btn"><i class="sdot sdot-c"></i><span data-i18n="filterC">C 級</span></button>
         </div>
       </div>
-      <div class="hero-actions">
-        <button id="btn-switch-all-eco" type="button" class="btn-primary">Optimize All to Low-Carbon Spec</button>
-        <button id="btn-print-certificate" type="button" class="btn-eco">Print Bilingual Tender Certificate</button>
-        <button id="btn-export-json" type="button" class="btn-secondary">Export Inspection JSON</button>
-        <a href="./inspector/index.html?preset=civicsurvey" class="btn-ghost">Inspect Live Manifest &amp; Graph →</a>
-      </div>
-    </section>
 
-    <section class="kpi-grid" aria-label="Building compliance summary">
-      <article class="kpi-card">
-        <span class="kpi-label">MBIS Statutory Risk Index</span>
-        <strong id="kpi-risk-index" class="kpi-value">-- / 100</strong>
-        <div class="risk-gauge"><div id="risk-gauge-fill" class="risk-gauge-fill"></div></div>
-        <span id="kpi-compliance-band" class="kpi-sub">Loading…</span>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Defect Severity Mix</span>
-        <strong id="kpi-class-a" class="kpi-value">--</strong>
-        <span class="kpi-sub">Class A requires emergency s.26 make-safe within 14 days</span>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Estimated Repair BOQ</span>
-        <strong id="kpi-total-cost" class="kpi-value">--</strong>
-        <span id="kpi-unit-levy" class="kpi-sub">--</span>
-      </article>
-      <article class="kpi-card kpi-eco">
-        <span class="kpi-label">Embodied Carbon Reduction</span>
-        <strong id="kpi-co2-saved" class="kpi-value">--</strong>
-        <span id="kpi-co2-pct" class="kpi-sub">--</span>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Optimistic Ledger Version</span>
-        <strong id="kpi-version" class="kpi-value">v1</strong>
-        <span class="kpi-sub">Guards irreversible sealing against stale agent state</span>
-      </article>
-    </section>
-
-    <section class="workspace-grid" aria-label="Interactive floor plan and defect inspector">
-      <div class="panel floorplan-panel">
-        <div class="panel-head">
-          <div>
-            <h2>Interactive Architectural Floor Plan</h2>
-            <p class="panel-sub">Synchronized live with page actions (<code>website_log_defect_pin</code> &amp; <code>website_update_remedial_plan</code>). Works 100% locally without an AI key.</p>
-          </div>
-          <div class="fp-key" aria-label="Severity legend">
-            <span><i class="dot dot-a"></i>Class A</span>
-            <span><i class="dot dot-b"></i>Class B</span>
-            <span><i class="dot dot-c"></i>Class C</span>
-          </div>
-        </div>
+      <div id="floorplan-mount" class="floorplan-mount">
         <div id="floorplan-canvas" class="floorplan-canvas"></div>
       </div>
 
-      <aside class="panel detail-panel" aria-label="Selected defect engineering details">
-        <div class="panel-head">
-          <h2>Selected Defect Inspector</h2>
+      <div class="canvas-hud-bottom">
+        <div id="defect-quick-strip" class="pin-strip" aria-label="快速切換破損點"></div>
+        <div class="canvas-quick-actions">
+          <button id="btn-switch-all-eco" type="button" class="pill-action" data-i18n="switchAllEco">一鍵全轉低碳</button>
+          <button id="btn-open-add-defect" type="button" class="pill-action pill-action-primary" data-i18n="addDefectBtn">+ 新增破損點</button>
+        </div>
+      </div>
+      <div id="canvas-toast" class="canvas-toast" role="status" hidden></div>
+    </section>
+
+    <!-- RIGHT 38%: Minimalist 3-Step Visual Action Panel -->
+    <aside class="action-rail" aria-label="三步驗樓及招標操作">
+      <!-- Step ① Selected Defect -->
+      <section class="step-card">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <h2 data-i18n="step1Title">選擇破損區域</h2>
         </div>
         <div id="selected-defect-card" class="selected-defect-card"></div>
+      </section>
 
-        <div class="architecture-mini">
-          <h3>Live Open Agentic Web Mesh</h3>
-          <ul>
-            <li><strong>Front Agent:</strong> <code>civicsurvey_coordinator</code> (reads, CRUSE, peer routing)</li>
-            <li><strong>Specialist 1:</strong> <code>mbis_compliance_specialist</code> (reversible pins &amp; BOQ)</li>
-            <li><strong>Specialist 2:</strong> <code>tender_seal_officer</code> (irreversible SHA-256 + <code>sly_data</code> PIN)</li>
-            <li><strong>Peer 1 (Eco Quotes):</strong> <a href="./greenbid/index.html">GreenBid Exchange</a> (<code>greenbid_exchange</code>)</li>
-            <li><strong>Peer 2 (Cross-Origin):</strong> <a href="https://carbonpulse-oracle-262249810904.us-central1.run.app/" target="_blank" rel="noopener noreferrer">CarbonPulse Oracle</a> (<code>carbon_oracle</code>, consent card)</li>
-          </ul>
-        </div>
-      </aside>
-    </section>
-
-    <section id="mesh-v3-panel" class="panel mesh-v3-panel" aria-labelledby="mesh-v3-heading">
-      <div class="panel-head">
-        <div>
-          <p class="eyebrow">CIVICSURVEY AI × GREENBID v3.0 · 4-HOP CROSS-ORIGIN FEDERATION &amp; CARBON COMPARATOR</p>
-          <h2 id="mesh-v3-heading">Agentic Mesh Negotiation Replay &amp; HK$ / tCO₂e Comparator</h2>
-          <p class="panel-sub">Traces live cross-origin federation across CivicSurvey, CarbonPulse Oracle (CLP 0.50 / HKE 0.59 kg CO₂e/kWh), GreenBid Eco-Materials, and isolated SHA-256 tender sealing — synchronized in real time with the floor-plan ledger.</p>
-        </div>
-        <div class="mesh-v3-controls">
-          <label class="mesh-control-label" for="mesh-grid-select">
-            <span>HK Grid Oracle</span>
-            <select id="mesh-grid-select">
-              <option value="clp" selected>CLP Power — 0.50 kg CO₂e/kWh (Kowloon / NT)</option>
-              <option value="hke">HK Electric — 0.59 kg CO₂e/kWh (HK Island)</option>
-            </select>
-          </label>
-          <label class="mesh-control-label" for="mesh-pack-select">
-            <span>Target Repair Pack</span>
-            <select id="mesh-pack-select">
-              <option value="opc-baseline">OPC Baseline (Conventional Cap. 123)</option>
-              <option value="ggbs-40" selected>40% GGBS Eco Pack (CIC Platinum)</option>
-              <option value="geopolymer">Geopolymer Ultra-Low-CO₂ (Alkali-Activated)</option>
-            </select>
-          </label>
-          <button id="btn-mesh-replay" type="button" class="btn-primary">▶ Replay 4-Hop Mesh</button>
-          <button id="btn-mesh-certificate" type="button" class="btn-eco">Print Cap. 123 Certificate</button>
-        </div>
-      </div>
-
-      <div id="mesh-hops-grid" class="mesh-hops-grid" aria-label="4-hop cross-origin federation steps"></div>
-
-      <div class="mesh-wire-box">
-        <div class="mesh-wire-head">
-          <strong>Live Sanitized OAW Wire Trace (Zero PII · Private PIN Redacted)</strong>
-          <span id="mesh-grid-summary" class="mesh-grid-summary">Loading CLP / HKE grid comparison…</span>
-        </div>
-        <pre id="mesh-trace-log" class="mesh-trace-log"></pre>
-      </div>
-
-      <div class="comparator-block">
-        <div class="comparator-head">
-          <div>
-            <h3>Live HK$ vs Embodied Carbon (tCO₂e) Repair Pack Comparator</h3>
-            <p class="panel-sub">Click any repair pack to focus Hop 3 &amp; Hop 4 and pre-configure your printable HKSMM4 + BEAM Plus certificate.</p>
+      <!-- Step ② Low-Carbon Material Spec -->
+      <section class="step-card">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <h2 data-i18n="step2Title">切換減碳物料方案</h2>
+          <div id="mesh-grid-pills" class="grid-mini-switch" role="group" aria-label="電力公司電網">
+            <button type="button" data-grid="clp" class="gpill is-active">中電 0.50</button>
+            <button type="button" data-grid="hke" class="gpill">港燈 0.59</button>
           </div>
-          <p id="cert-status-msg" class="form-feedback cert-status" role="status"></p>
         </div>
         <div id="comparator-cards" class="comparator-cards"></div>
-        <div class="table-wrap">
-          <table class="ledger-table comparator-table">
-            <thead>
-              <tr>
-                <th>Repair Pack Spec</th>
-                <th>Est. BOQ (HK$)</th>
-                <th>Per-Unit Levy (72 Units)</th>
-                <th>Embodied Carbon (tCO₂e)</th>
-                <th>CO₂e Saved vs OPC</th>
-                <th>Abatement Cost</th>
-                <th>HKSMM4 &amp; BEAM Plus Pathway</th>
-              </tr>
-            </thead>
-            <tbody id="comparator-table-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="panel ledger-panel" aria-label="Building defect ledger">
-      <div class="panel-head">
-        <div>
-          <h2>Statutory MBIS Defect Ledger &amp; Repair BOQ</h2>
-          <p id="ledger-count-badge" class="panel-sub">Loading ledger…</p>
+      <!-- Step ③ Seal & Print Certificate -->
+      <section class="step-card step-card-seal">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <h2 data-i18n="step3Title">封存並列印 Cap. 123 證書</h2>
         </div>
-        <div id="severity-filters" class="filter-pills" role="group" aria-label="Filter defects by severity">
-          <button type="button" data-filter="all" class="filter-pill is-active">All</button>
-          <button type="button" data-filter="Class A" class="filter-pill">Class A</button>
-          <button type="button" data-filter="Class B" class="filter-pill">Class B</button>
-          <button type="button" data-filter="Class C" class="filter-pill">Class C</button>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table class="ledger-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Class</th>
-              <th>Observed Defect</th>
-              <th>Qty</th>
-              <th>Spec</th>
-              <th>Est. Cost</th>
-              <th>CO₂e Saved</th>
-            </tr>
-          </thead>
-          <tbody id="defect-table-body"></tbody>
-        </table>
-      </div>
-    </section>
+        <form id="seal-form" class="seal-compact-form" novalidate>
+          <div class="seal-input-row">
+            <input id="seal-name" name="signatoryName" type="text" maxlength="80" placeholder="簽署人姓名（如：張伯威）" data-i18n-placeholder="sealNamePh" aria-label="簽署人姓名">
+            <details class="seal-more">
+              <summary data-i18n="sealMore">選項</summary>
+              <div class="seal-more-fields">
+                <label>
+                  <span data-i18n="sealRoleLbl">職銜</span>
+                  <input id="seal-role" name="signatoryRole" type="text" maxlength="80" value="註冊檢驗人員 (RI)">
+                </label>
+                <label>
+                  <span data-i18n="sealDateLbl">截標日期</span>
+                  <input id="seal-close-date" name="targetTenderCloseDate" type="date">
+                </label>
+              </div>
+            </details>
+          </div>
+          <div class="seal-cta-row">
+            <button type="submit" class="btn-ink" data-i18n="sealBtn">封存 SHA-256</button>
+            <button id="btn-print-certificate" type="button" class="btn-teal" data-i18n="printCertBtn">列印雙語證書</button>
+          </div>
+          <p id="seal-form-msg" class="form-feedback" role="status"></p>
+          <p id="cert-status-msg" class="form-feedback cert-status" role="status"></p>
+        </form>
+      </section>
+    </aside>
+  </main>
 
-    <section class="forms-grid" aria-label="Inspection operations">
-      <form id="defect-form" class="panel op-form" novalidate>
-        <h2>Log New Defect Pin</h2>
-        <p class="panel-sub">Shared handler with <code>website_log_defect_pin</code> (reversible write). Click any zone on the plan above to prefill.</p>
+  <!-- Minimalist Modal for Adding a Defect Pin -->
+  <div id="add-defect-modal" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="add-defect-title">
+      <div class="modal-head">
+        <h2 id="add-defect-title" data-i18n="addDefectTitle">新增破損點</h2>
+        <button id="btn-close-add-defect" type="button" class="icon-close" aria-label="關閉">×</button>
+      </div>
+      <form id="defect-form" class="op-form" novalidate>
         <div class="field-row">
           <div class="field">
-            <label for="defect-zone">Architectural Zone</label>
+            <label for="defect-zone" data-i18n="lblZone">建築區域</label>
             <select id="defect-zone" name="zoneId"></select>
           </div>
           <div class="field">
-            <label for="defect-severity">MBIS Class</label>
+            <label for="defect-severity" data-i18n="lblSeverity">嚴重級別</label>
             <select id="defect-severity" name="severity">
-              <option value="Class A">Class A — Immediate Danger</option>
-              <option value="Class B" selected>Class B — Mandatory MBIS</option>
-              <option value="Class C">Class C — Preventive</option>
+              <option value="Class A">A 級 — 即時危險</option>
+              <option value="Class B" selected>B 級 — 強制修葺</option>
+              <option value="Class C">C 級 — 預防保養</option>
             </select>
           </div>
         </div>
         <div class="field">
-          <label for="defect-title">Defect Description</label>
-          <input id="defect-title" name="title" type="text" maxlength="140" placeholder="e.g. Spalling concrete soffit exposing corroded stirrups">
+          <label for="defect-title" data-i18n="lblDesc">破損描述</label>
+          <input id="defect-title" name="title" type="text" maxlength="140" placeholder="例如：三樓天花石屎剝落見鏽蝕箍筋" data-i18n-placeholder="descPh">
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="defect-method">Repair Method</label>
+            <label for="defect-method" data-i18n="lblMethod">修葺工法</label>
             <select id="defect-method" name="repairMethodId"></select>
           </div>
           <div class="field">
-            <label for="defect-strategy">Material Spec</label>
+            <label for="defect-strategy" data-i18n="lblMaterial">物料規格</label>
             <select id="defect-strategy" name="remedialStrategy">
-              <option value="low-carbon" selected>Low-Carbon Eco Spec</option>
-              <option value="conventional">Conventional Spec</option>
+              <option value="low-carbon" selected>低碳環保物料</option>
+              <option value="conventional">傳統標準物料</option>
             </select>
           </div>
         </div>
         <div class="field-row field-row-3">
           <div class="field">
-            <label for="defect-qty">Quantity</label>
+            <label for="defect-qty" data-i18n="lblQty">數量</label>
             <input id="defect-qty" name="quantity" type="number" min="1" max="500" value="10">
           </div>
           <div class="field">
-            <label for="defect-moisture">Moisture (%)</label>
+            <label for="defect-moisture" data-i18n="lblMoisture">含水率 (%)</label>
             <input id="defect-moisture" name="moisturePct" type="number" min="0" max="100" step="0.5" value="22">
           </div>
           <div class="field">
-            <label for="defect-crack">Crack (mm)</label>
+            <label for="defect-crack" data-i18n="lblCrack">裂縫 (mm)</label>
             <input id="defect-crack" name="crackWidthMm" type="number" min="0" max="50" step="0.1" value="1.5">
           </div>
         </div>
         <div class="field">
-          <label for="defect-note">Inspector Note</label>
-          <input id="defect-note" name="inspectorNote" type="text" maxlength="240" placeholder="Optional field observation or thermography note">
+          <label for="defect-note" data-i18n="lblNote">現場備註</label>
+          <input id="defect-note" name="inspectorNote" type="text" maxlength="240" placeholder="選填：熱成像或錘擊測試結果" data-i18n-placeholder="notePh">
         </div>
-        <button type="submit" class="btn-primary">Add Defect Pin to Floor Plan</button>
+        <button type="submit" class="btn-teal btn-full" data-i18n="submitDefectBtn">加入平面圖</button>
         <p id="defect-form-msg" class="form-feedback" role="status"></p>
       </form>
+    </div>
+  </div>
 
-      <section class="panel op-form">
-        <form id="seal-form" novalidate>
-          <h2>Seal SHA-256 MBIS Tender Dossier</h2>
-          <p class="panel-sub">Shared handler with <code>website_seal_tender_dossier</code> (irreversible). Computes a Web Crypto SHA-256 seal and keeps the verification PIN strictly in <code>sly_data</code>.</p>
-          <div class="field">
-            <label for="seal-name">Signatory Name (RI / IO Chairperson)</label>
-            <input id="seal-name" name="signatoryName" type="text" maxlength="80" placeholder="e.g. Pak Wai Cheung">
+  <!-- Slide-out Technical Details / OAW Agent Inspector Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="tech-drawer" class="tech-drawer" aria-label="技術詳情與 OAW 智能體面板" hidden>
+    <div class="drawer-header">
+      <div>
+        <strong data-i18n="drawerTitle">技術詳情 · Agent Inspector</strong>
+        <span class="drawer-sub">OAW MVP 0.3 · <span id="kpi-version">v1</span></span>
+      </div>
+      <button id="btn-close-drawer" type="button" class="icon-close" aria-label="關閉">×</button>
+    </div>
+
+    <nav id="drawer-tabs" class="drawer-tabs" role="tablist">
+      <button type="button" data-drawer-tab="mesh" class="dtab is-active" data-i18n="tabMesh">四跳聯邦</button>
+      <button type="button" data-drawer-tab="ai" class="dtab" data-i18n="tabAi">AI 智能體</button>
+      <button type="button" data-drawer-tab="ledger" class="dtab" data-i18n="tabLedger">工料帳本</button>
+      <button type="button" data-drawer-tab="links" class="dtab" data-i18n="tabLinks">協議清單</button>
+    </nav>
+
+    <div class="drawer-body">
+      <!-- Pane 1: 4-Hop Cross-Origin OAW Federation & Wire Trace -->
+      <section id="drawer-pane-mesh" class="drawer-pane is-active">
+        <div id="mesh-v3-panel" class="drawer-section">
+          <div class="drawer-controls-row">
+            <label class="ctrl-field" for="mesh-grid-select">
+              <span data-i18n="lblGrid">電網碳排</span>
+              <select id="mesh-grid-select">
+                <option value="clp" selected>CLP 中電 — 0.50 kg CO₂e/kWh</option>
+                <option value="hke">HKE 港燈 — 0.59 kg CO₂e/kWh</option>
+              </select>
+            </label>
+            <label class="ctrl-field" for="mesh-pack-select">
+              <span data-i18n="lblPack">維修方案</span>
+              <select id="mesh-pack-select">
+                <option value="opc-baseline">OPC 傳統基準</option>
+                <option value="ggbs-40" selected>40% GGBS 低碳方案</option>
+                <option value="geopolymer">Geopolymer 地聚合物</option>
+              </select>
+            </label>
           </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="seal-role">Signatory Role</label>
-              <input id="seal-role" name="signatoryRole" type="text" maxlength="80" value="Registered Inspector (RI)">
-            </div>
-            <div class="field">
-              <label for="seal-close-date">Target Tender Close Date</label>
-              <input id="seal-close-date" name="targetTenderCloseDate" type="date">
-            </div>
+          <div class="drawer-btn-row">
+            <button id="btn-mesh-replay" type="button" class="btn-ink btn-sm" data-i18n="btnReplay">▶ 重播四跳聯邦</button>
+            <button id="btn-mesh-certificate" type="button" class="btn-teal btn-sm" data-i18n="printCertBtn">列印雙語證書</button>
           </div>
-          <button type="submit" class="btn-primary">Seal Cryptographic Tender Dossier</button>
-          <p id="seal-form-msg" class="form-feedback" role="status"></p>
-        </form>
-        <div class="dossier-section">
-          <h3>Sealed Tender Dossiers</h3>
-          <div id="dossier-list" class="dossier-list"></div>
+
+          <div id="mesh-hops-grid" class="mesh-hops-grid"></div>
+
+          <div class="mesh-wire-box">
+            <div class="mesh-wire-head">
+              <strong data-i18n="wireTitle">OAW 通訊追蹤（零私隱 · PIN 隔離）</strong>
+              <span id="mesh-grid-summary" class="mesh-grid-summary">Loading…</span>
+            </div>
+            <pre id="mesh-trace-log" class="mesh-trace-log"></pre>
+          </div>
+
+          <div class="table-wrap" style="margin-top:14px">
+            <table class="ledger-table comparator-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thPack">方案</th>
+                  <th data-i18n="thCost">總額</th>
+                  <th data-i18n="thLevy">每戶</th>
+                  <th data-i18n="thCo2">隱含碳</th>
+                  <th data-i18n="thSaved">減碳</th>
+                  <th data-i18n="thAbate">邊際成本</th>
+                  <th data-i18n="thStd">標準</th>
+                </tr>
+              </thead>
+              <tbody id="comparator-table-body"></tbody>
+            </table>
+          </div>
         </div>
       </section>
-    </section>
 
-    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-      <div class="assistant-intro">
-        <div>
-          <h2 id="assistant-heading">Ask CivicSurvey AI Mesh</h2>
-          <p>Run the 3-agent Neuro SAN network directly in your browser to audit defects, switch materials, seal SHA-256 tender dossiers with confirmation dialogs, consult GreenBid eco-material rates, and query CarbonPulse Oracle across origins after a consent card.</p>
-          <p class="assistant-note">Your messages and the inspection ledger data the assistant reads go only to the LLM router you select in AI model settings below. Your API key stays in your browser and is never sent to peer websites. Irreversible actions always ask for your confirmation first.</p>
+      <!-- Pane 2: Browser Multi-Agent AI Mesh (Official OAW Mount) -->
+      <section id="drawer-pane-ai" class="drawer-pane">
+        <div id="assistant" class="drawer-section">
+          <p id="assistant-status" role="status">正在連接瀏覽器智能體… 你可直接使用主畫面平面圖，無需 API Key。</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
         </div>
-      </div>
-      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the full inspection desk above directly.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
-      </div>
-    </section>
-  </main>
+      </section>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p><strong>CivicSurvey v3.0</strong> — Open Agentic Web Challenge (MVP Profile 0.3 · 27/27 OAW Compliant) · MIT Licensed · Synthetic public-good demo data only (not official statutory certification).</p>
-      <p>
-        <a href="./agent-manifest.json">agent-manifest.json</a> ·
-        <a href="./civicsurvey_desk.network.json">civicsurvey_desk.network.json</a> ·
-        <a href="./links.json">links.json</a> ·
-        <a href="./greenbid/index.html">GreenBid Peer</a> ·
-        <a href="./inspector/index.html">OAW Mesh Inspector</a>
-      </p>
+      <!-- Pane 3: Full Statutory Ledger & Sealed Dossiers -->
+      <section id="drawer-pane-ledger" class="drawer-pane">
+        <div class="drawer-section">
+          <div class="ledger-meta-bar">
+            <div>
+              <strong id="kpi-compliance-band">--</strong>
+              <span id="kpi-class-a" class="ledger-sub">--</span>
+              <span id="ledger-count-badge" class="ledger-sub">--</span>
+            </div>
+            <button id="btn-export-json" type="button" class="pill-action" data-i18n="exportJson">匯出 JSON</button>
+          </div>
+          <div class="table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th data-i18n="thClass">級別</th>
+                  <th data-i18n="thDefect">破損項目</th>
+                  <th data-i18n="thQty">數量</th>
+                  <th data-i18n="thSpec">規格</th>
+                  <th data-i18n="thCost">費用</th>
+                  <th data-i18n="thSaved">減碳</th>
+                </tr>
+              </thead>
+              <tbody id="defect-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="dossier-section">
+            <h3 data-i18n="dossiersTitle">已封存 SHA-256 標書紀錄</h3>
+            <div id="dossier-list" class="dossier-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pane 4: Federated Peers & OAW Protocol Manifests -->
+      <section id="drawer-pane-links" class="drawer-pane">
+        <div class="drawer-section">
+          <div class="link-list">
+            <a id="link-greenbid" class="link-tile" href="./greenbid/index.html">
+              <strong data-i18n="linkGbTitle">GreenBid 低碳物料交易所</strong>
+              <span data-i18n="linkGbSub">Federated Peer · 40% GGBS / 零 VOC 報價</span>
+            </a>
+            <a id="link-inspector" class="link-tile" href="./inspector/index.html?preset=civicsurvey">
+              <strong data-i18n="linkInsTitle">OAW Mesh Inspector 規範檢測器</strong>
+              <span data-i18n="linkInsSub">MVP Profile 0.3 · 34/34 驗證面板</span>
+            </a>
+            <a id="link-carbonpulse" class="link-tile" href="https://carbonpulse-oracle-262249810904.us-central1.run.app/" target="_blank" rel="noopener noreferrer">
+              <strong data-i18n="linkCpTitle">CarbonPulse 電網碳排預言機 ↗</strong>
+              <span data-i18n="linkCpSub">Cross-Origin Peer · CLP 0.50 / HKE 0.59</span>
+            </a>
+          </div>
+          <div class="manifest-links">
+            <a href="./agent-manifest.json">agent-manifest.json</a>
+            <a href="./civicsurvey_desk.network.json">civicsurvey_desk.network.json</a>
+            <a href="./links.json">links.json</a>
+          </div>
+        </div>
+      </section>
     </div>
-  </footer>
+  </aside>
 </body>
 </html>

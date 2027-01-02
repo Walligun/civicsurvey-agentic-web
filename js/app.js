@@ -1,4 +1,4 @@
-// Main CivicSurvey page controller. Exports App.page so manual UI buttons,
+// Main CivicSurvey v4.0 page controller. Exports App.page so manual UI buttons,
 // site-actions.js, and site.js confirmation dialogs share one single source of truth.
 
 import { SurveyData } from "./survey-data.js";
@@ -6,14 +6,187 @@ import { SurveyStore } from "./survey-store.js";
 import { FloorplanSvg } from "./floorplan-svg.js";
 import { MeshV3 } from "./mesh-v3.js";
 
+const I18N = {
+  zh: {
+    buildingChip: "海景大廈 · 72 戶 · 1968",
+    kpiRisk: "風險指數",
+    kpiCost: "維修總額",
+    kpiCo2: "已減隱含碳",
+    techDetails: "技術詳情 (OAW)",
+    floorplanTitle: "樓宇檢驗平面圖",
+    floorplanHint: "點選破損點查看詳情，或點選區域新增記錄",
+    filterAll: "全部",
+    filterA: "A 級",
+    filterB: "B 級",
+    filterC: "C 級",
+    switchAllEco: "一鍵全轉低碳",
+    addDefectBtn: "+ 新增破損點",
+    step1Title: "選擇破損區域",
+    step2Title: "切換減碳物料方案",
+    step3Title: "封存並列印 Cap. 123 證書",
+    sealNamePh: "簽署人姓名（如：張伯威）",
+    sealMore: "選項",
+    sealRoleLbl: "職銜",
+    sealDateLbl: "截標日期",
+    sealBtn: "封存 SHA-256",
+    printCertBtn: "列印雙語證書",
+    addDefectTitle: "新增破損點",
+    lblZone: "建築區域",
+    lblSeverity: "嚴重級別",
+    lblDesc: "破損描述",
+    descPh: "例如：三樓天花石屎剝落見鏽蝕箍筋",
+    lblMethod: "修葺工法",
+    lblMaterial: "物料規格",
+    lblQty: "數量",
+    lblMoisture: "含水率 (%)",
+    lblCrack: "裂縫 (mm)",
+    lblNote: "現場備註",
+    notePh: "選填：熱成像或錘擊測試結果",
+    submitDefectBtn: "加入平面圖",
+    drawerTitle: "技術詳情 · Agent Inspector",
+    tabMesh: "四跳聯邦",
+    tabAi: "AI 智能體",
+    tabLedger: "工料帳本",
+    tabLinks: "協議清單",
+    lblGrid: "電網碳排",
+    lblPack: "維修方案",
+    btnReplay: "▶ 重播四跳聯邦",
+    wireTitle: "OAW 通訊追蹤（零私隱 · PIN 隔離）",
+    thPack: "方案",
+    thCost: "總額",
+    thLevy: "每戶",
+    thCo2: "隱含碳",
+    thSaved: "減碳",
+    thAbate: "邊際成本",
+    thStd: "標準",
+    thClass: "級別",
+    thDefect: "破損項目",
+    thQty: "數量",
+    thSpec: "規格",
+    exportJson: "匯出 JSON",
+    dossiersTitle: "已封存 SHA-256 標書紀錄",
+    linkGbTitle: "GreenBid 低碳物料交易所",
+    linkGbSub: "聯邦合作節點 · 40% GGBS / 零 VOC 報價",
+    linkInsTitle: "OAW Mesh Inspector 規範檢測器",
+    linkInsSub: "MVP Profile 0.3 · 34/34 驗證面板",
+    linkCpTitle: "CarbonPulse 電網碳排預言機 ↗",
+    linkCpSub: "跨站合作節點 · 中電 0.50 / 港燈 0.59",
+    svgTitle: "海景大廈 · 典型平台層平面圖（1:200 · 示範數據）",
+    svgNorth: "北 ↑ · 第123章 強制驗樓",
+    svgLegend: "點選紅／橙／青圓點檢視詳情 · 點選建築區域快速新增破損點",
+  },
+  en: {
+    buildingChip: "Harbourview · 72 units · 1968",
+    kpiRisk: "Risk",
+    kpiCost: "Repair BOQ",
+    kpiCo2: "CO₂ Saved",
+    techDetails: "Inspector (OAW)",
+    floorplanTitle: "Building Inspection Plan",
+    floorplanHint: "Click any pin to inspect, or click a zone to add a defect",
+    filterAll: "All",
+    filterA: "Class A",
+    filterB: "Class B",
+    filterC: "Class C",
+    switchAllEco: "All Low-Carbon",
+    addDefectBtn: "+ Add Pin",
+    step1Title: "Inspect Defect",
+    step2Title: "Low-Carbon Material",
+    step3Title: "Seal & Print Cap. 123 Certificate",
+    sealNamePh: "Signatory name (e.g. Pak Wai Cheung)",
+    sealMore: "More",
+    sealRoleLbl: "Role",
+    sealDateLbl: "Close Date",
+    sealBtn: "Seal SHA-256",
+    printCertBtn: "Print Certificate",
+    addDefectTitle: "Add Defect Pin",
+    lblZone: "Zone",
+    lblSeverity: "MBIS Class",
+    lblDesc: "Description",
+    descPh: "e.g. Spalling concrete soffit exposing stirrups",
+    lblMethod: "Repair Method",
+    lblMaterial: "Material Spec",
+    lblQty: "Qty",
+    lblMoisture: "Moisture (%)",
+    lblCrack: "Crack (mm)",
+    lblNote: "Field Note",
+    notePh: "Optional thermography or hammer-tap note",
+    submitDefectBtn: "Add to Floor Plan",
+    drawerTitle: "Technical Details · Agent Inspector",
+    tabMesh: "4-Hop Mesh",
+    tabAi: "AI Agent",
+    tabLedger: "BOQ Ledger",
+    tabLinks: "Protocol",
+    lblGrid: "HK Grid",
+    lblPack: "Repair Pack",
+    btnReplay: "▶ Replay 4-Hop Mesh",
+    wireTitle: "Sanitized OAW Wire Trace (Zero PII · PIN Redacted)",
+    thPack: "Pack",
+    thCost: "BOQ",
+    thLevy: "Per Unit",
+    thCo2: "Carbon",
+    thSaved: "Saved",
+    thAbate: "Abatement",
+    thStd: "Standard",
+    thClass: "Class",
+    thDefect: "Defect",
+    thQty: "Qty",
+    thSpec: "Spec",
+    exportJson: "Export JSON",
+    dossiersTitle: "Sealed SHA-256 Dossiers",
+    linkGbTitle: "GreenBid Eco-Material Exchange",
+    linkGbSub: "Federated Peer · 40% GGBS & Zero-VOC Quotes",
+    linkInsTitle: "OAW Mesh Inspector",
+    linkInsSub: "MVP Profile 0.3 · 34/34 Conformance Audit",
+    linkCpTitle: "CarbonPulse Grid Oracle ↗",
+    linkCpSub: "Cross-Origin Peer · CLP 0.50 / HKE 0.59",
+    svgTitle: "HARBOURVIEW MANSION · TYPICAL PODIUM PLAN (1:200 · DEMO)",
+    svgNorth: "N ↑ · CAP. 123 MBIS",
+    svgLegend: "Click any pin to inspect cost & carbon · Click a zone to log a new defect",
+  },
+};
+
+const ZH_ZONES = {
+  "facade-west": "西面外牆",
+  "podium-deck": "平台層",
+  "fire-stair-core": "走火梯間",
+  "roof-parapet": "天台女兒牆",
+  "corridor-transfer": "三樓走廊",
+  "drainage-stack": "排水立管",
+};
+
+const ZH_DEFECTS = {
+  "DEF-001": "四樓懸臂簷篷底石屎剝落及鋼筋生鏽",
+  "DEF-002": "六至九樓外牆紙皮石空鼓及微細裂紋",
+  "DEF-003": "平台花槽底防水失效致二樓天花滲水",
+  "DEF-004": "五樓及八樓防煙門變形及氣鼓失效",
+  "DEF-005": "100mm 生鐵污水管鏽蝕及接駁口滲漏",
+  "DEF-006": "東北角天台女兒牆壓頂收縮幼裂",
+};
+
+const ZH_METHODS = {
+  "spalling-repair": "石屎修補及鋼筋防鏽",
+  "mosaic-tile-rendering": "紙皮石剷除及透氣批盪",
+  "waterproofing-membrane": "天台／平台防水重鋪",
+  "fire-door-upgrade": "一小時耐火防煙門",
+  "drainage-stack-repipe": "鏽蝕排水立管更換",
+};
+
+const ZH_PACKS = {
+  "opc-baseline": "普通水泥 (OPC)",
+  "ggbs-40": "40% 礦渣粉 (GGBS)",
+  "geopolymer": "地聚合物 (Geopolymer)",
+};
+
 export class CivicSurveyPage {
   constructor() {
     this.store = new SurveyStore();
     this.bound = false;
+    this.lang = "zh";
     this.selectedGridId = "clp";
     this.selectedPackId = "ggbs-40";
     this.activeHop = 1;
     this.replayTimers = [];
+    this.toastTimer = null;
     this.initDom();
   }
 
@@ -23,6 +196,7 @@ export class CivicSurveyPage {
     }
     this.populateSelects();
     this.bindEvents();
+    this.applyStaticI18n();
     this.render();
   }
 
@@ -30,13 +204,17 @@ export class CivicSurveyPage {
     const zoneSelect = document.getElementById("defect-zone");
     if (zoneSelect && zoneSelect.options?.length === 0 && typeof Option !== "undefined") {
       for (const z of SurveyData.ZONES) {
-        zoneSelect.add(new Option(`${z.shortName} (${z.areaSqm} m²)`, z.id));
+        const label = this.lang === "zh" ? `${ZH_ZONES[z.id] || z.shortName} (${z.areaSqm} m²)` : `${z.shortName} (${z.areaSqm} m²)`;
+        zoneSelect.add(new Option(label, z.id));
       }
     }
     const methodSelect = document.getElementById("defect-method");
     if (methodSelect && methodSelect.options?.length === 0 && typeof Option !== "undefined") {
       for (const m of Object.values(SurveyData.REPAIR_METHODS)) {
-        methodSelect.add(new Option(`${m.name} (${SurveyStore.formatHkd(m.ecoRateHkd)}/${m.unit} eco)`, m.id));
+        const label = this.lang === "zh"
+          ? `${ZH_METHODS[m.id] || m.name} (${SurveyStore.formatHkd(m.ecoRateHkd)}/${m.unit})`
+          : `${m.name} (${SurveyStore.formatHkd(m.ecoRateHkd)}/${m.unit})`;
+        methodSelect.add(new Option(label, m.id));
       }
     }
     const closeDateInput = document.getElementById("seal-close-date");
@@ -52,6 +230,49 @@ export class CivicSurveyPage {
     }
     this.bound = true;
 
+    const langZh = document.getElementById("lang-zh");
+    const langEn = document.getElementById("lang-en");
+    if (langZh) langZh.addEventListener("click", () => this.setLanguage("zh"));
+    if (langEn) langEn.addEventListener("click", () => this.setLanguage("en"));
+
+    // Technical Drawer controls
+    const openDrawer = document.getElementById("btn-open-drawer");
+    const closeDrawer = document.getElementById("btn-close-drawer");
+    const drawerBackdrop = document.getElementById("drawer-backdrop");
+    if (openDrawer) openDrawer.addEventListener("click", () => this.toggleDrawer(true));
+    if (closeDrawer) closeDrawer.addEventListener("click", () => this.toggleDrawer(false));
+    if (drawerBackdrop) drawerBackdrop.addEventListener("click", () => this.toggleDrawer(false));
+
+    const drawerTabs = document.getElementById("drawer-tabs");
+    if (drawerTabs) {
+      drawerTabs.addEventListener("click", (ev) => {
+        const btn = ev.target?.closest?.("[data-drawer-tab]");
+        if (!btn) return;
+        this.switchDrawerTab(btn.getAttribute("data-drawer-tab"));
+      });
+    }
+
+    // Add Defect Modal controls
+    const openAddModal = document.getElementById("btn-open-add-defect");
+    const closeAddModal = document.getElementById("btn-close-add-defect");
+    const addModal = document.getElementById("add-defect-modal");
+    if (openAddModal) openAddModal.addEventListener("click", () => this.toggleAddModal(true));
+    if (closeAddModal) closeAddModal.addEventListener("click", () => this.toggleAddModal(false));
+    if (addModal) {
+      addModal.addEventListener("click", (ev) => {
+        if (ev.target === addModal) this.toggleAddModal(false);
+      });
+    }
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          this.toggleDrawer(false);
+          this.toggleAddModal(false);
+        }
+      });
+    }
+
     const filterGroup = document.getElementById("severity-filters");
     if (filterGroup) {
       filterGroup.addEventListener("click", (ev) => {
@@ -59,6 +280,15 @@ export class CivicSurveyPage {
         if (!btn) return;
         this.store.activeFilter = btn.getAttribute("data-filter") || "all";
         this.render();
+      });
+    }
+
+    const gridPills = document.getElementById("mesh-grid-pills");
+    if (gridPills) {
+      gridPills.addEventListener("click", (ev) => {
+        const btn = ev.target?.closest?.("[data-grid]");
+        if (!btn) return;
+        this.setSelectedGrid(btn.getAttribute("data-grid"));
       });
     }
 
@@ -86,13 +316,17 @@ export class CivicSurveyPage {
           return;
         }
         if (msg) {
-          msg.textContent = `Logged ${result.defect.id} on floor plan (Ledger v${result.version}).`;
+          msg.textContent = this.lang === "zh"
+            ? `已新增 ${result.defect.id} 至平面圖（帳本 v${result.version}）`
+            : `Logged ${result.defect.id} on floor plan (Ledger v${result.version}).`;
           msg.className = "form-feedback is-ok";
         }
         const titleEl = document.getElementById("defect-title");
         const noteEl = document.getElementById("defect-note");
         if (titleEl) titleEl.value = "";
         if (noteEl) noteEl.value = "";
+        this.toggleAddModal(false);
+        this.showToast(this.lang === "zh" ? `已新增破損點 ${result.defect.id}` : `Added pin ${result.defect.id}`);
       });
     }
 
@@ -100,9 +334,12 @@ export class CivicSurveyPage {
     if (sealForm) {
       sealForm.addEventListener("submit", async (ev) => {
         ev.preventDefault();
+        const nameInput = document.getElementById("seal-name");
+        const sigName = (nameInput?.value || "").trim() || (this.lang === "zh" ? "張伯威" : "Pak Wai Cheung");
+        if (nameInput && !nameInput.value.trim()) nameInput.value = sigName;
         const result = await this.sealTenderDossier({
-          signatoryName: document.getElementById("seal-name")?.value,
-          signatoryRole: document.getElementById("seal-role")?.value,
+          signatoryName: sigName,
+          signatoryRole: document.getElementById("seal-role")?.value || "Registered Inspector (RI)",
           targetTenderCloseDate: document.getElementById("seal-close-date")?.value,
           expectedVersion: this.store.version,
         });
@@ -115,7 +352,9 @@ export class CivicSurveyPage {
           return;
         }
         if (msg) {
-          msg.textContent = `Sealed ${result.dossierId} · SHA-256 ${result.sha256.slice(0, 16)}… · Private PIN (local only): ${result.sly_data.dossier_secret_pin}`;
+          msg.textContent = this.lang === "zh"
+            ? `已封存 ${result.dossierId} · SHA-256 ${result.sha256.slice(0, 12)}… · 本機 PIN: ${result.sly_data.dossier_secret_pin}`
+            : `Sealed ${result.dossierId} · SHA-256 ${result.sha256.slice(0, 12)}… · Local PIN: ${result.sly_data.dossier_secret_pin}`;
           msg.className = "form-feedback is-ok";
         }
       });
@@ -130,6 +369,7 @@ export class CivicSurveyPage {
           }
         }
         this.render();
+        this.showToast(this.lang === "zh" ? "全部項目已轉為低碳物料" : "All defects switched to low-carbon spec");
       });
     }
 
@@ -150,9 +390,7 @@ export class CivicSurveyPage {
     const gridSelect = document.getElementById("mesh-grid-select");
     if (gridSelect) {
       gridSelect.addEventListener("change", () => {
-        this.selectedGridId = gridSelect.value === "hke" ? "hke" : "clp";
-        this.activeHop = 2;
-        this.renderMeshV3();
+        this.setSelectedGrid(gridSelect.value === "hke" ? "hke" : "clp");
       });
     }
 
@@ -183,6 +421,70 @@ export class CivicSurveyPage {
         this.openPrintableCertificate();
       });
     }
+  }
+
+  setLanguage(lang) {
+    this.lang = lang === "en" ? "en" : "zh";
+    if (typeof document !== "undefined" && document.documentElement) {
+      document.documentElement.lang = this.lang === "zh" ? "zh-Hant" : "en";
+    }
+    const langZh = document.getElementById("lang-zh");
+    const langEn = document.getElementById("lang-en");
+    if (langZh?.classList) langZh.classList.toggle("is-active", this.lang === "zh");
+    if (langEn?.classList) langEn.classList.toggle("is-active", this.lang === "en");
+    this.applyStaticI18n();
+    this.render();
+  }
+
+  applyStaticI18n() {
+    if (typeof window === "undefined") return;
+    const dict = I18N[this.lang] || I18N.zh;
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (dict[key]) el.textContent = dict[key];
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      if (dict[key]) el.setAttribute("placeholder", dict[key]);
+    });
+    const gpClp = document.querySelector('#mesh-grid-pills [data-grid="clp"]');
+    const gpHke = document.querySelector('#mesh-grid-pills [data-grid="hke"]');
+    if (gpClp) gpClp.textContent = this.lang === "zh" ? "中電 0.50" : "CLP 0.50";
+    if (gpHke) gpHke.textContent = this.lang === "zh" ? "港燈 0.59" : "HKE 0.59";
+  }
+
+  toggleDrawer(open) {
+    const drawer = document.getElementById("tech-drawer");
+    const backdrop = document.getElementById("drawer-backdrop");
+    if (drawer) drawer.hidden = !open;
+    if (backdrop) backdrop.hidden = !open;
+  }
+
+  switchDrawerTab(tab) {
+    if (typeof window === "undefined") return;
+    document.querySelectorAll("#drawer-tabs [data-drawer-tab]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.getAttribute("data-drawer-tab") === tab);
+    });
+    ["mesh", "ai", "ledger", "links"].forEach((id) => {
+      const pane = document.getElementById(`drawer-pane-${id}`);
+      if (pane?.classList) pane.classList.toggle("is-active", id === tab);
+    });
+  }
+
+  toggleAddModal(open) {
+    const modal = document.getElementById("add-defect-modal");
+    if (modal) modal.hidden = !open;
+  }
+
+  showToast(text) {
+    const toast = document.getElementById("canvas-toast");
+    if (!toast) return;
+    toast.textContent = text;
+    toast.hidden = false;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      toast.hidden = true;
+    }, 2400);
   }
 
   // --- Shared operations used by BOTH manual UI and site-actions.js ---
@@ -291,12 +593,16 @@ export class CivicSurveyPage {
     if (zoneSelect) {
       zoneSelect.value = zoneId;
     }
-    const msg = document.getElementById("defect-form-msg");
     const zone = SurveyStore.zoneById(zoneId);
-    if (msg && zone) {
-      msg.textContent = `Selected zone "${zone.name}" — ready to log a defect pin.`;
+    const zName = zone ? (this.lang === "zh" ? (ZH_ZONES[zone.id] || zone.shortName) : zone.shortName) : zoneId;
+    const msg = document.getElementById("defect-form-msg");
+    if (msg) {
+      msg.textContent = this.lang === "zh"
+        ? `已選取區域「${zName}」，可輸入破損詳情。`
+        : `Selected zone "${zName}" — ready to log a defect pin.`;
       msg.className = "form-feedback";
     }
+    this.toggleAddModal(true);
   }
 
   // --- DOM rendering ---
@@ -306,24 +612,28 @@ export class CivicSurveyPage {
       return;
     }
     const summary = this.store.computeSummary();
-    this.setText("kpi-risk-index", `${summary.riskIndex} / 100`);
-    this.setText("kpi-compliance-band", summary.complianceBand);
-    this.setText("kpi-class-a", `${summary.classACount} Class A · ${summary.classBCount} Class B · ${summary.classCCount} Class C`);
-    this.setText("kpi-total-cost", summary.totalCostFormatted);
-    this.setText("kpi-unit-levy", `${summary.perUnitLevyFormatted} / unit (72 units)`);
-    this.setText("kpi-co2-saved", summary.totalCo2SavedFormatted);
-    this.setText("kpi-co2-pct", `-${summary.ecoReductionPct}% embodied carbon vs. conventional`);
-    this.setText("kpi-version", `v${this.store.version}`);
-    this.setText("ledger-count-badge", `${summary.defectCount} active defects · Ledger v${this.store.version}`);
+    const isZh = this.lang === "zh";
 
-    // Risk gauge fill
+    this.setText("kpi-risk-index", `${summary.riskIndex}/100`);
+    this.setText("kpi-compliance-band", summary.complianceBand);
+    this.setText("kpi-class-a", isZh
+      ? `A 級 ${summary.classACount} · B 級 ${summary.classBCount} · C 級 ${summary.classCCount}`
+      : `${summary.classACount} Class A · ${summary.classBCount} Class B · ${summary.classCCount} Class C`);
+    this.setText("kpi-total-cost", summary.totalCostFormatted);
+    this.setText("kpi-unit-levy", isZh ? `${summary.perUnitLevyFormatted}/戶` : `${summary.perUnitLevyFormatted}/u`);
+    this.setText("kpi-co2-saved", `-${summary.totalCo2SavedFormatted}`);
+    this.setText("kpi-co2-pct", `-${summary.ecoReductionPct}%`);
+    this.setText("kpi-version", `v${this.store.version}`);
+    this.setText("ledger-count-badge", isZh
+      ? `${summary.defectCount} 項破損 · 帳本 v${this.store.version}`
+      : `${summary.defectCount} defects · Ledger v${this.store.version}`);
+
     const riskFill = document.getElementById("risk-gauge-fill");
     if (riskFill && riskFill.style) {
       riskFill.style.width = `${summary.riskIndex}%`;
-      riskFill.style.background = summary.classACount > 0 ? "#b91c1c" : summary.classBCount > 0 ? "#d97706" : "#047857";
+      riskFill.style.background = summary.classACount > 0 ? "#DC2626" : summary.classBCount > 0 ? "#D97706" : "#0F766E";
     }
 
-    // Filter pill active states
     const filterGroup = document.getElementById("severity-filters");
     if (filterGroup && typeof filterGroup.querySelectorAll === "function") {
       for (const btn of filterGroup.querySelectorAll("button")) {
@@ -332,20 +642,74 @@ export class CivicSurveyPage {
       }
     }
 
-    // Floor plan SVG
     const fpContainer = document.getElementById("floorplan-canvas");
+    const visibleDefects = this.store.activeFilter === "all"
+      ? this.store.defects
+      : this.store.defects.filter((d) => d.severity === this.store.activeFilter);
+
     FloorplanSvg.render(
       fpContainer,
-      this.store.defects,
+      visibleDefects,
       this.store.selectedDefectId,
       (id) => this.selectDefect(id),
       (zoneId) => this.selectZone(zoneId),
     );
+    this.localizeFloorplanSvg(fpContainer);
 
+    this.renderPinStrip(summary.items);
     this.renderSelectedDetail(summary.items);
     this.renderDefectTable(summary.items);
     this.renderDossiers();
     this.renderMeshV3();
+  }
+
+  localizeFloorplanSvg(container) {
+    if (typeof window === "undefined" || !container) return;
+    const dict = I18N[this.lang] || I18N.zh;
+    const titleEl = container.querySelector(".fp-title");
+    if (titleEl) titleEl.textContent = dict.svgTitle;
+    const northEl = container.querySelector(".fp-north");
+    if (northEl) northEl.textContent = dict.svgNorth;
+    const legendEl = container.querySelector(".fp-legend");
+    if (legendEl) legendEl.textContent = dict.svgLegend;
+
+    if (this.lang === "zh") {
+      container.querySelectorAll(".fp-zone").forEach((g) => {
+        const zid = g.getAttribute("data-zone-id");
+        const lbl = g.querySelector(".fp-zone-label");
+        const meta = g.querySelector(".fp-zone-meta");
+        if (lbl && ZH_ZONES[zid]) lbl.textContent = ZH_ZONES[zid];
+        if (meta && meta.textContent) {
+          meta.textContent = meta.textContent.replace(/defects?/, "項破損");
+        }
+      });
+      container.querySelectorAll(".fp-pin-sub").forEach((el) => {
+        if (el.textContent === "ECO") el.textContent = "低碳";
+        if (el.textContent === "STD") el.textContent = "傳統";
+      });
+    }
+  }
+
+  renderPinStrip(items) {
+    const strip = document.getElementById("defect-quick-strip");
+    if (!strip) return;
+    strip.replaceChildren();
+    const visible = this.store.activeFilter === "all"
+      ? items
+      : items.filter((i) => i.severity === this.store.activeFilter);
+    for (const item of visible) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `pin-pill${item.id === this.store.selectedDefectId ? " is-active" : ""}`;
+      const dot = document.createElement("i");
+      const sevKey = item.severity === "Class A" ? "a" : item.severity === "Class B" ? "b" : "c";
+      dot.className = `sdot sdot-${sevKey}`;
+      const label = document.createElement("span");
+      label.textContent = item.id.replace("DEF-", "#");
+      btn.append(dot, label);
+      btn.addEventListener("click", () => this.selectDefect(item.id));
+      strip.appendChild(btn);
+    }
   }
 
   setSelectedPack(packId) {
@@ -364,6 +728,11 @@ export class CivicSurveyPage {
     const gridSelect = document.getElementById("mesh-grid-select");
     if (gridSelect) {
       gridSelect.value = this.selectedGridId;
+    }
+    if (typeof window !== "undefined") {
+      document.querySelectorAll("#mesh-grid-pills [data-grid]").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.getAttribute("data-grid") === this.selectedGridId);
+      });
     }
     this.activeHop = 2;
     this.renderMeshV3();
@@ -402,7 +771,9 @@ export class CivicSurveyPage {
     const { payload, html } = await this.generateCertificate(dossier);
     const statusEl = document.getElementById("cert-status-msg");
     if (statusEl) {
-      statusEl.textContent = `Certificate ${payload.certificateRef} ready · ${payload.hashEngine}: ${payload.certificateSha256.slice(0, 16)}…`;
+      statusEl.textContent = this.lang === "zh"
+        ? `已備妥雙語證書 · Certificate ${payload.certificateRef} (${payload.certificateSha256.slice(0, 12)}…)`
+        : `Certificate ${payload.certificateRef} ready · ${payload.hashEngine}: ${payload.certificateSha256.slice(0, 16)}…`;
       statusEl.className = "form-feedback cert-status is-ok";
     }
     if (typeof window === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined") {
@@ -427,9 +798,6 @@ export class CivicSurveyPage {
       a.download = `civicsurvey-${payload.certificateRef}-certificate.html`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-      if (statusEl) {
-        statusEl.textContent = `Popup blocked — downloaded ${payload.certificateRef} printable HTML certificate (SHA-256 ${payload.certificateSha256.slice(0, 16)}…).`;
-      }
     }
     return { payload, html };
   }
@@ -442,6 +810,7 @@ export class CivicSurveyPage {
     const compBody = document.getElementById("comparator-table-body");
     if (!hopsGrid && !cardsBox && !compBody) return;
 
+    const isZh = this.lang === "zh";
     const latestSealed = this.store.dossiers.find((d) => d.status === "sealed") || null;
     const snapshot = this.getState();
     const trace = MeshV3.buildFederationTrace(snapshot, {
@@ -452,7 +821,7 @@ export class CivicSurveyPage {
     const comp = trace.comparator;
 
     if (gridSummary) {
-      gridSummary.textContent = `Active: ${comp.grid.active.code} ${comp.grid.active.factorKgPerKwh.toFixed(2)} kg CO₂e/kWh · CLP 0.50 (${comp.grid.clp.baselineKg} kg) vs HKE 0.59 (${comp.grid.hke.baselineKg} kg) · Off-peak saves ${comp.grid.active.savedFormatted}`;
+      gridSummary.textContent = `Active: ${comp.grid.active.code} ${comp.grid.active.factorKgPerKwh.toFixed(2)} kg CO₂e/kWh · CLP 0.50 (${comp.grid.clp.baselineKg} kg) vs HKE 0.59 (${comp.grid.hke.baselineKg} kg)`;
     }
 
     if (hopsGrid) {
@@ -513,6 +882,7 @@ export class CivicSurveyPage {
       traceLog.textContent = lines.join("\n");
     }
 
+    // Sleek Visual Comparator Cards (Step ② in Right Action Panel)
     if (cardsBox) {
       cardsBox.replaceChildren();
       for (const pack of comp.packs) {
@@ -523,81 +893,59 @@ export class CivicSurveyPage {
         card.setAttribute("tabindex", "0");
         card.setAttribute("role", "button");
 
-        const top = document.createElement("div");
-        top.className = "pack-card-top";
-        const titleWrap = document.createElement("div");
-        const h4 = document.createElement("h4");
-        h4.textContent = pack.label;
-        const zh = document.createElement("span");
-        zh.className = "pack-card-zh";
-        zh.textContent = pack.zhLabel;
-        titleWrap.append(h4, zh);
+        const topLine = document.createElement("div");
+        topLine.className = "pack-top-line";
+        const name = document.createElement("span");
+        name.className = "pack-name";
+        name.textContent = isZh ? (ZH_PACKS[pack.id] || pack.zhLabel) : pack.label;
 
-        const badge = document.createElement("span");
-        badge.className = "pack-badge";
-        badge.textContent = isSelected ? "Active Spec" : pack.badge;
-        top.append(titleWrap, badge);
-
-        const metrics = document.createElement("div");
-        metrics.className = "pack-metrics";
-        const m1 = document.createElement("div");
-        const m1Val = document.createElement("span");
-        m1Val.className = "pack-metric-val";
-        m1Val.textContent = pack.costFormatted;
-        const m1Sub = document.createElement("span");
-        m1Sub.className = "pack-metric-sub";
-        m1Sub.textContent = `${pack.perUnitLevyFormatted}/unit (${pack.costDeltaFormatted})`;
-        m1.append(m1Val, m1Sub);
-
-        const m2 = document.createElement("div");
-        const m2Val = document.createElement("span");
-        m2Val.className = "pack-metric-val";
-        m2Val.textContent = pack.embodiedCo2Formatted;
-        const m2Sub = document.createElement("span");
-        m2Sub.className = "pack-metric-sub";
-        m2Sub.textContent = pack.co2ReductionPct > 0
-          ? `-${pack.co2ReductionPct}% (-${pack.co2SavedFormatted})`
-          : "Baseline (0% reduction)";
-        m2.append(m2Val, m2Sub);
-        metrics.append(m1, m2);
+        const delta = document.createElement("span");
+        delta.className = `pack-delta${pack.co2ReductionPct === 0 ? " is-base" : ""}`;
+        delta.textContent = pack.co2ReductionPct > 0
+          ? (isZh ? `減碳 ${pack.co2ReductionPct}%` : `-${pack.co2ReductionPct}% CO₂`)
+          : (isZh ? "基準線" : "Baseline");
+        topLine.append(name, delta);
 
         const bars = document.createElement("div");
-        bars.className = "pack-bar-group";
+        bars.className = "pack-bars";
 
         const costPct = Math.round((pack.costHkd / comp.maxCostHkd) * 100);
         const co2Pct = Math.round((pack.embodiedCo2Kg / comp.maxCo2Kg) * 100);
 
-        const costBarRow = document.createElement("div");
-        costBarRow.className = "pack-bar-row";
-        const costLbl = document.createElement("span");
-        costLbl.textContent = `BOQ Cost Index (${costPct}% of max pack)`;
-        const costTrack = document.createElement("div");
-        costTrack.className = "pack-bar-track";
-        const costFill = document.createElement("div");
-        costFill.className = "pack-bar-fill-cost";
-        costFill.style.width = `${costPct}%`;
-        costTrack.appendChild(costFill);
-        costBarRow.append(costLbl, costTrack);
+        const costRow = document.createElement("div");
+        costRow.className = "pbar-row";
+        const cLbl = document.createElement("span");
+        cLbl.className = "pbar-lbl";
+        cLbl.textContent = isZh ? `${pack.perUnitLevyFormatted}/戶` : `${pack.perUnitLevyFormatted}/u`;
+        const cTrack = document.createElement("div");
+        cTrack.className = "pbar-track";
+        const cFill = document.createElement("div");
+        cFill.className = "pbar-fill pbar-fill-cost";
+        cFill.style.width = `${costPct}%`;
+        cTrack.appendChild(cFill);
+        const cVal = document.createElement("span");
+        cVal.className = "pbar-val";
+        cVal.textContent = pack.costFormatted;
+        costRow.append(cLbl, cTrack, cVal);
 
-        const co2BarRow = document.createElement("div");
-        co2BarRow.className = "pack-bar-row";
-        const co2Lbl = document.createElement("span");
-        co2Lbl.textContent = `Embodied Carbon (${co2Pct}% of OPC baseline)`;
-        const co2Track = document.createElement("div");
-        co2Track.className = "pack-bar-track";
-        const co2Fill = document.createElement("div");
-        co2Fill.className = `pack-bar-fill-co2${pack.id === "opc-baseline" ? " is-baseline" : ""}`;
-        co2Fill.style.width = `${co2Pct}%`;
-        co2Track.appendChild(co2Fill);
-        co2BarRow.append(co2Lbl, co2Track);
+        const co2Row = document.createElement("div");
+        co2Row.className = "pbar-row";
+        const eLbl = document.createElement("span");
+        eLbl.className = "pbar-lbl";
+        eLbl.textContent = isZh ? "隱含碳排" : "Embodied";
+        const eTrack = document.createElement("div");
+        eTrack.className = "pbar-track";
+        const eFill = document.createElement("div");
+        eFill.className = `pbar-fill pbar-fill-co2${pack.id === "opc-baseline" ? " is-baseline" : ""}`;
+        eFill.style.width = `${co2Pct}%`;
+        eTrack.appendChild(eFill);
+        const eVal = document.createElement("span");
+        eVal.className = "pbar-val";
+        eVal.textContent = `${pack.embodiedCo2Tonnes.toFixed(2)} t`;
+        co2Row.append(eLbl, eTrack, eVal);
 
-        bars.append(costBarRow, co2BarRow);
-
-        const specNote = document.createElement("p");
-        specNote.className = "pack-spec-note";
-        specNote.textContent = `${pack.beamPlusTier} · ${pack.specSummary}`;
-
-        card.append(top, metrics, bars, specNote);
+        bars.append(costRow, co2Row);
+        card.append(topLine, bars);
         card.addEventListener("click", () => this.setSelectedPack(pack.id));
         card.addEventListener("keydown", (ev) => {
           if (ev.key === "Enter" || ev.key === " ") {
@@ -617,13 +965,13 @@ export class CivicSurveyPage {
           tr.className = "is-selected-row";
         }
         const cells = [
-          `${pack.label} (${pack.zhLabel})`,
-          `${pack.costFormatted} (${pack.costDeltaFormatted})`,
+          isZh ? (ZH_PACKS[pack.id] || pack.zhLabel) : pack.label,
+          pack.costFormatted,
           pack.perUnitLevyFormatted,
           pack.embodiedCo2Formatted,
-          pack.co2ReductionPct > 0 ? `-${pack.co2SavedFormatted} (-${pack.co2ReductionPct}%)` : "Baseline",
+          pack.co2ReductionPct > 0 ? `-${pack.co2ReductionPct}%` : "—",
           pack.abatementFormatted,
-          `${pack.hksmm4Ref} · ${pack.beamPlusTier}`,
+          pack.beamPlusTier,
         ];
         for (const text of cells) {
           const td = document.createElement("td");
@@ -639,69 +987,90 @@ export class CivicSurveyPage {
   renderSelectedDetail(items) {
     const box = document.getElementById("selected-defect-card");
     if (!box) return;
+    const isZh = this.lang === "zh";
     const item = items.find((i) => i.id === this.store.selectedDefectId) || items[0];
     if (!item) {
-      box.textContent = "No defects logged.";
+      box.textContent = isZh ? "暫無破損記錄" : "No defects logged.";
       return;
     }
     box.replaceChildren();
 
-    const header = document.createElement("div");
-    header.className = "detail-head";
-    const idTag = document.createElement("span");
-    idTag.className = `sev-badge sev-${item.severity.toLowerCase().replace(" ", "-")}`;
-    idTag.textContent = `${item.id} · ${item.severity}`;
+    const top = document.createElement("div");
+    top.className = "detail-top";
+    const idGroup = document.createElement("div");
+    idGroup.className = "detail-id-group";
+
+    const sevTag = document.createElement("span");
+    sevTag.className = `sev-tag sev-${item.severity.toLowerCase().replace(" ", "-")}`;
+    const sevText = isZh
+      ? (item.severity === "Class A" ? "A 級 · 緊急" : item.severity === "Class B" ? "B 級 · 強制" : "C 級 · 保養")
+      : item.severity;
+    sevTag.textContent = `${item.id} · ${sevText}`;
+
+    const zoneSpan = document.createElement("span");
+    zoneSpan.textContent = isZh ? (ZH_ZONES[item.zoneId] || item.zoneName) : item.zoneName;
+    idGroup.append(sevTag, zoneSpan);
+
     const stratTag = document.createElement("span");
-    stratTag.className = `strat-badge ${item.remedialStrategy === "low-carbon" ? "is-eco" : "is-std"}`;
-    stratTag.textContent = item.remedialStrategy === "low-carbon" ? "Low-Carbon Spec" : "Conventional Spec";
-    header.append(idTag, stratTag);
+    stratTag.className = `strat-tag ${item.remedialStrategy === "low-carbon" ? "is-eco" : "is-std"}`;
+    stratTag.textContent = item.remedialStrategy === "low-carbon"
+      ? (isZh ? "低碳物料" : "Low-Carbon")
+      : (isZh ? "傳統物料" : "Conventional");
+
+    top.append(idGroup, stratTag);
 
     const title = document.createElement("h3");
-    title.textContent = item.title;
+    title.className = "detail-title";
+    title.textContent = isZh ? (ZH_DEFECTS[item.id] || item.title) : item.title;
 
-    const meta = document.createElement("p");
-    meta.className = "detail-meta";
-    meta.textContent = `${item.zoneName} · Qty ${item.quantity} ${item.unit} · Moisture ${item.moisturePct}% · Crack ${item.crackWidthMm} mm`;
-
-    const note = document.createElement("p");
-    note.className = "detail-note";
-    note.textContent = item.inspectorNote;
-
-    const spec = document.createElement("p");
-    spec.className = "detail-spec";
-    spec.textContent = `Eco Spec: ${item.ecoMaterialSpec} · Cost: ${item.selectedCostFormatted} · Embodied Carbon Saved: ${item.co2SavedKg} kg CO2e · Peak Tool Load: ${item.peakPowerKw} kW (${item.estimatedWorkHours} hrs)`;
-
-    const rule = document.createElement("p");
-    rule.className = "detail-rule";
-    rule.textContent = `MBIS Cap. 123 Rule: ${item.statutoryAction}`;
+    const metrics = document.createElement("div");
+    metrics.className = "detail-metrics";
+    const metricDefs = [
+      [isZh ? "修葺費用" : "Est. Cost", item.selectedCostFormatted],
+      [isZh ? "減碳量" : "CO₂ Saved", `${item.co2SavedKg} kg`],
+      [isZh ? "含水 / 裂縫" : "Moist / Crack", `${item.moisturePct}% · ${item.crackWidthMm}mm`],
+    ];
+    for (const [k, v] of metricDefs) {
+      const m = document.createElement("div");
+      m.className = "dmetric";
+      const s = document.createElement("span");
+      s.textContent = k;
+      const st = document.createElement("strong");
+      st.textContent = v;
+      m.append(s, st);
+      metrics.appendChild(m);
+    }
 
     const actions = document.createElement("div");
     actions.className = "detail-actions";
 
     const toggleBtn = document.createElement("button");
     toggleBtn.type = "button";
-    toggleBtn.className = "btn-secondary";
+    toggleBtn.className = "btn-toggle-spec";
     const nextStrat = item.remedialStrategy === "low-carbon" ? "conventional" : "low-carbon";
-    toggleBtn.textContent = nextStrat === "low-carbon" ? "Switch to Low-Carbon Material" : "Switch to Conventional Spec";
+    toggleBtn.textContent = nextStrat === "low-carbon"
+      ? (isZh ? "切換為低碳環保物料" : "Switch to Low-Carbon")
+      : (isZh ? "改回傳統標準物料" : "Switch to Conventional");
     toggleBtn.addEventListener("click", () => {
       this.updateRemedialPlan({ defectId: item.id, remedialStrategy: nextStrat });
     });
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
-    delBtn.className = "btn-ghost";
-    delBtn.textContent = "Remove Pin";
+    delBtn.className = "btn-remove-pin";
+    delBtn.textContent = isZh ? "移除" : "Remove";
     delBtn.addEventListener("click", () => {
       this.removeDefectPin(item.id);
     });
 
     actions.append(toggleBtn, delBtn);
-    box.append(header, title, meta, note, spec, rule, actions);
+    box.append(top, title, metrics, actions);
   }
 
   renderDefectTable(items) {
     const tbody = document.getElementById("defect-table-body");
     if (!tbody) return;
+    const isZh = this.lang === "zh";
     tbody.replaceChildren();
     const visible = this.store.activeFilter === "all"
       ? items
@@ -715,9 +1084,9 @@ export class CivicSurveyPage {
       const cells = [
         item.id,
         item.severity,
-        item.title,
+        isZh ? (ZH_DEFECTS[item.id] || item.title) : item.title,
         `${item.quantity} ${item.unit}`,
-        item.remedialStrategy === "low-carbon" ? "Low-Carbon" : "Conventional",
+        item.remedialStrategy === "low-carbon" ? (isZh ? "低碳" : "Eco") : (isZh ? "傳統" : "Std"),
         item.selectedCostFormatted,
         `${item.co2SavedKg} kg`,
       ];
@@ -734,11 +1103,14 @@ export class CivicSurveyPage {
   renderDossiers() {
     const list = document.getElementById("dossier-list");
     if (!list) return;
+    const isZh = this.lang === "zh";
     list.replaceChildren();
     if (!this.store.dossiers.length) {
       const empty = document.createElement("p");
       empty.className = "muted-empty";
-      empty.textContent = "No sealed MBIS tender dossiers yet. Seal the current ledger below or ask the AI assistant — sealing requires explicit human confirmation and issues a SHA-256 digest plus a private verification PIN (sly_data).";
+      empty.textContent = isZh
+        ? "尚未封存標書。在主畫面步驟 3 輸入簽署人並點擊「封存 SHA-256」即可生成密碼學簽章及本機 PIN。"
+        : "No sealed dossiers yet. Use Step 3 on the main stage to seal a SHA-256 tender dossier.";
       list.appendChild(empty);
       return;
     }
@@ -750,14 +1122,14 @@ export class CivicSurveyPage {
       const top = document.createElement("div");
       top.className = "dossier-head";
       const h4 = document.createElement("h4");
-      h4.textContent = `${d.dossierId} — ${d.status.toUpperCase()}`;
+      h4.textContent = `${d.dossierId} · ${d.status.toUpperCase()}`;
       const ts = document.createElement("span");
       ts.className = "dossier-ts";
-      ts.textContent = `Target Close: ${d.targetTenderCloseDate}`;
+      ts.textContent = d.targetTenderCloseDate;
       top.append(h4, ts);
 
       const meta = document.createElement("p");
-      meta.textContent = `Signatory: ${d.signatoryName} (${d.signatoryRole}) · ${d.defectCount} defects · Total ${d.totalCostFormatted} (${d.perUnitLevyFormatted}/unit) · Saved ${d.totalCo2SavedFormatted} (-${d.ecoReductionPct}%)`;
+      meta.textContent = `${d.signatoryName} (${d.signatoryRole}) · ${d.totalCostFormatted} · -${d.ecoReductionPct}% CO₂`;
 
       const hash = document.createElement("code");
       hash.className = "dossier-hash";
@@ -767,7 +1139,7 @@ export class CivicSurveyPage {
       pinNote.className = "dossier-pin";
       pinNote.textContent = d.status === "revoked"
         ? `Revoked: ${d.revokeReason}`
-        : `Private Verification PIN (browser-local / sly_data only): ${d.secretPin}`;
+        : `PIN (sly_data local only): ${d.secretPin}`;
 
       card.append(top, meta, hash, pinNote);
 
@@ -776,8 +1148,8 @@ export class CivicSurveyPage {
         actions.className = "dossier-actions";
         const dlBtn = document.createElement("button");
         dlBtn.type = "button";
-        dlBtn.className = "btn-secondary";
-        dlBtn.textContent = "Download Signed Receipt JSON";
+        dlBtn.className = "pill-action";
+        dlBtn.textContent = isZh ? "下載簽章 JSON" : "Download JSON";
         dlBtn.addEventListener("click", () => {
           const receipt = {
             dossierId: d.dossierId,
@@ -798,8 +1170,8 @@ export class CivicSurveyPage {
 
         const certBtn = document.createElement("button");
         certBtn.type = "button";
-        certBtn.className = "btn-eco";
-        certBtn.textContent = "Print Sealed Certificate";
+        certBtn.className = "btn-teal btn-sm";
+        certBtn.textContent = isZh ? "列印已封存證書" : "Print Certificate";
         certBtn.addEventListener("click", () => {
           this.openPrintableCertificate(d);
         });

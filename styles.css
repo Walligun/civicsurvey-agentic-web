@@ -355,9 +355,64 @@ button, input, select { font-family: inherit; }
 }
 .photo-analyzer-panel[hidden] { display: none; }
 .pa-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.88rem; }
+.pa-head-actions { display: inline-flex; align-items: center; gap: 6px; }
+.pill-xs { padding: 4px 9px; font-size: 0.72rem; }
+.pa-cal-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: var(--canvas-paper);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 5px 8px;
+}
+.pa-cal-select {
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.73rem;
+  font-weight: 600;
+}
+.pa-cal-px-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+.pa-cal-px-wrap input {
+  width: 62px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+}
+.pa-cal-readout {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+#btn-pa-ruler-drag.is-active {
+  background: var(--accent);
+  color: #FFFFFF;
+  border-color: var(--accent);
+}
 .pa-canvas-wrap {
   flex: 1;
-  min-height: 180px;
+  min-height: 170px;
   background: #181A1D;
   border-radius: 10px;
   display: flex;
@@ -368,15 +423,91 @@ button, input, select { font-family: inherit; }
   gap: 6px;
   overflow: hidden;
 }
-#photo-analysis-canvas { max-width: 100%; max-height: calc(100% - 22px); border-radius: 6px; display: block; }
+#photo-analysis-canvas { max-width: 100%; max-height: calc(100% - 22px); border-radius: 6px; display: block; touch-action: none; }
+#photo-analysis-canvas.is-calibrating { cursor: crosshair; outline: 2px solid #F59E0B; }
 .pa-legend { display: flex; align-items: center; gap: 10px; font-size: 0.7rem; color: #E7E5E4; flex-wrap: wrap; }
 .pa-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: -6px; }
-.pa-edge { background: #F59E0B; }
-.pa-spall { background: #DC2626; }
-.pa-moist { background: #0F766E; }
+.pa-edge { background: #EF4444; }
+.pa-spall { background: #F59E0B; }
+.pa-moist { background: #2563EB; }
 .pa-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.pa-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.pa-neg-msg { font-size: 0.75rem; font-weight: 600; color: var(--accent); }
+.pa-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pa-action-btns { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pa-neg-msg { font-size: 0.74rem; font-weight: 600; color: var(--accent); }
+
+/* v5.0 Live OAW JSON-RPC 2.0 Choreography Trace inside Drawer */
+.choreo-box {
+  margin-top: 12px;
+  background: var(--canvas-paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choreo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+.choreo-latency {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.choreo-list { display: flex; flex-direction: column; gap: 6px; }
+.choreo-step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.choreo-step-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.75rem;
+}
+.choreo-step-summary::-webkit-details-marker { display: none; }
+.choreo-step-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.choreo-agent { font-weight: 700; color: var(--ink); }
+.choreo-method { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); }
+.choreo-step-right { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-family: var(--font-mono); font-size: 0.69rem; }
+.choreo-time { color: var(--faint); }
+.choreo-ms { color: var(--accent); font-weight: 700; }
+.choreo-status {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: 0.66rem;
+}
+.choreo-payload {
+  margin: 7px 0 0;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: #181A1D;
+  color: #E7E5E4;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow-y: auto;
+}
 
 /* v4.5 Live OAW Peer Federation Probe Box inside Drawer */
 .peer-probe-box {

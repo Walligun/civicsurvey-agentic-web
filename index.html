@@ -83,29 +83,50 @@
         <div id="floorplan-canvas" class="floorplan-canvas"></div>
         <div id="photo-analyzer-panel" class="photo-analyzer-panel" hidden>
           <div class="pa-head">
-            <strong id="pa-title" data-i18n="paTitle">照片 Sobel 邊緣／裂縫分析</strong>
-            <button id="btn-close-photo" type="button" class="icon-close" aria-label="關閉">×</button>
+            <strong id="pa-title" data-i18n="paTitle">多尺度 Hessian 裂縫視覺量度</strong>
+            <div class="pa-head-actions">
+              <button id="btn-pa-sample" type="button" class="pill-action pill-xs" data-i18n="paSampleBtn">示範裂縫圖</button>
+              <button id="btn-close-photo" type="button" class="icon-close" aria-label="關閉">×</button>
+            </div>
+          </div>
+          <div class="pa-cal-bar" aria-label="比例尺校準">
+            <select id="pa-cal-preset" class="pa-cal-select" aria-label="參考物體">
+              <option value="hkd-5-coin" selected>HK$5 硬幣 (27.0mm)</option>
+              <option value="hkd-2-coin">HK$2 硬幣 (28.0mm)</option>
+              <option value="hkd-1-coin">HK$1 硬幣 (25.5mm)</option>
+              <option value="ruler-50">50mm 裂縫鋼尺</option>
+              <option value="iso-card">標準卡闊 (85.6mm)</option>
+            </select>
+            <label class="pa-cal-px-wrap">
+              <input id="pa-cal-px" type="number" min="10" max="1200" step="1" value="123" aria-label="參考像素長度">
+              <span>px</span>
+            </label>
+            <button id="btn-pa-ruler-drag" type="button" class="pill-action pill-xs" data-i18n="paRulerBtn">📏 拖曳量尺</button>
+            <span id="pa-cal-readout" class="pa-cal-readout">0.22 mm/px · 10mm</span>
           </div>
           <div class="pa-canvas-wrap">
             <canvas id="photo-analysis-canvas" width="480" height="300"></canvas>
             <div class="pa-legend">
-              <span class="pa-dot pa-edge"></span><span data-i18n="paLegEdge">Sobel 裂縫邊緣</span>
+              <span class="pa-dot pa-edge"></span><span data-i18n="paLegEdge">Hessian 裂縫骨架 (σ=1,2)</span>
               <span class="pa-dot pa-spall"></span><span data-i18n="paLegSpall">剝落／鏽蝕</span>
               <span class="pa-dot pa-moist"></span><span data-i18n="paLegMoist">滲水濕區</span>
             </div>
           </div>
           <div class="pa-metrics">
-            <div class="dmetric"><span data-i18n="paEdgeLbl">邊緣密度</span><strong id="pa-edge-pct">--</strong></div>
-            <div class="dmetric"><span data-i18n="paCrackLbl">估算裂縫</span><strong id="pa-crack-mm">--</strong></div>
+            <div class="dmetric"><span data-i18n="paEdgeLbl">脊線 / 長度</span><strong id="pa-edge-pct">--</strong></div>
+            <div class="dmetric"><span data-i18n="paCrackLbl">校準裂縫闊度</span><strong id="pa-crack-mm">--</strong></div>
             <div class="dmetric"><span data-i18n="paMoistLbl">濕區 / 剝落</span><strong id="pa-region-pct">--</strong></div>
             <div class="dmetric"><span data-i18n="paClassLbl">建議級別</span><strong id="pa-class-rec">--</strong></div>
           </div>
           <div class="pa-actions">
             <span id="pa-negotiation-msg" class="pa-neg-msg"></span>
-            <button id="btn-pa-log-negotiate" type="button" class="btn-teal btn-sm" data-i18n="paLogNegotiate">加入平面圖並啟動三智能體議價</button>
+            <div class="pa-action-btns">
+              <button id="btn-pa-export-report" type="button" class="btn-ink btn-sm" data-i18n="paExportReport">匯出 Cap. 123 報告</button>
+              <button id="btn-pa-log-negotiate" type="button" class="btn-teal btn-sm" data-i18n="paLogNegotiate">加入平面圖並議價</button>
+            </div>
           </div>
         </div>
-        <div id="photo-drop-hint" class="photo-drop-hint" hidden data-i18n="paDropHint">拖放實地破損照片至此進行 Sobel 分析</div>
+        <div id="photo-drop-hint" class="photo-drop-hint" hidden data-i18n="paDropHint">拖放實地破損照片至此進行 Hessian 多尺度裂縫分析</div>
       </div>
 
       <div class="canvas-hud-bottom">
@@ -293,6 +314,14 @@
               <span id="mesh-grid-summary" class="mesh-grid-summary">Loading…</span>
             </div>
             <pre id="mesh-trace-log" class="mesh-trace-log"></pre>
+          </div>
+
+          <div id="oaw-choreography-box" class="choreo-box">
+            <div class="choreo-head">
+              <strong data-i18n="choreoTitle">即時 OAW JSON-RPC 2.0 協同編排追蹤</strong>
+              <span id="oaw-choreo-total-ms" class="choreo-latency">-- ms</span>
+            </div>
+            <div id="oaw-choreo-list" class="choreo-list"></div>
           </div>
 
           <div class="peer-probe-box">

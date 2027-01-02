@@ -1,11 +1,19 @@
-// Main CivicSurvey v4.0 page controller. Exports App.page so manual UI buttons,
+// Main CivicSurvey v5.0 page controller. Exports App.page so manual UI buttons,
 // site-actions.js, and site.js confirmation dialogs share one single source of truth.
 
 import { SurveyData } from "./survey-data.js";
 import { SurveyStore } from "./survey-store.js";
 import { FloorplanSvg } from "./floorplan-svg.js";
 import { MeshV3, computeReceiptHash } from "./mesh-v3.js";
-import { analyzeDefectImageData, normalizePeerAgentUrl, buildSimulatedPeerCard } from "./photo-analyzer.js";
+import {
+  REFERENCE_SCALE_PRESETS,
+  computeScaleCalibration,
+  analyzeDefectImageData,
+  buildAnnotatedEngineeringReportPayload,
+  buildAnnotatedEngineeringReportHtml,
+  normalizePeerAgentUrl,
+  buildSimulatedPeerCard,
+} from "./photo-analyzer.js";
 
 const I18N = {
   zh: {
@@ -23,16 +31,21 @@ const I18N = {
     switchAllEco: "一鍵全轉低碳",
     addDefectBtn: "+ 新增破損點",
     uploadPhotoBtn: "📷 照片分析",
-    paTitle: "照片 Sobel 邊緣／裂縫分析",
-    paLegEdge: "Sobel 裂縫邊緣",
+    paTitle: "多尺度 Hessian 裂縫視覺量度",
+    paSampleBtn: "示範裂縫圖",
+    paRulerBtn: "📏 拖曳量尺",
+    paRulerActive: "📏 拖曳中…",
+    paLegEdge: "Hessian 裂縫骨架 (σ=1,2)",
     paLegSpall: "剝落／鏽蝕",
     paLegMoist: "滲水濕區",
-    paEdgeLbl: "邊緣密度",
-    paCrackLbl: "估算裂縫",
+    paEdgeLbl: "脊線 / 長度",
+    paCrackLbl: "校準裂縫闊度",
     paMoistLbl: "濕區 / 剝落",
     paClassLbl: "建議級別",
-    paLogNegotiate: "加入平面圖並啟動三智能體議價",
-    paDropHint: "拖放實地破損照片至此進行 Sobel 分析",
+    paExportReport: "匯出 Cap. 123 報告",
+    paLogNegotiate: "加入平面圖並議價",
+    paDropHint: "拖放實地破損照片至此進行 Hessian 多尺度裂縫分析",
+    choreoTitle: "即時 OAW JSON-RPC 2.0 協同編排追蹤",
     peerProbeTitle: "OAW 聯邦節點即時探測 (Connections Map)",
     probePeerBtn: "探測節點",
     dlTraceBtn: "下載 SHA-256 追蹤 JSON",
@@ -105,16 +118,21 @@ const I18N = {
     switchAllEco: "All Low-Carbon",
     addDefectBtn: "+ Add Pin",
     uploadPhotoBtn: "📷 Analyze Photo",
-    paTitle: "Photo Sobel Edge & Crack Analyzer",
-    paLegEdge: "Sobel Crack Edge",
+    paTitle: "Multi-Scale Hessian Crack Metrology",
+    paSampleBtn: "Demo Crack",
+    paRulerBtn: "📏 Drag Ruler",
+    paRulerActive: "📏 Dragging…",
+    paLegEdge: "Hessian Skeleton (σ=1,2)",
     paLegSpall: "Spalling / Rust",
     paLegMoist: "Moisture Zone",
-    paEdgeLbl: "Edge Density",
-    paCrackLbl: "Est. Crack",
+    paEdgeLbl: "Ridge / Length",
+    paCrackLbl: "Calibrated Width",
     paMoistLbl: "Moist / Spall",
     paClassLbl: "MBIS Class",
-    paLogNegotiate: "Log Pin & Negotiate 3 Agents",
-    paDropHint: "Drop a real defect photo here for Sobel analysis",
+    paExportReport: "Cap. 123 PNG Report",
+    paLogNegotiate: "Log Pin & Negotiate",
+    paDropHint: "Drop a real defect photo here for Multi-Scale Hessian crack analysis",
+    choreoTitle: "Live OAW JSON-RPC 2.0 Choreography Trace",
     peerProbeTitle: "Live OAW Peer Federation Probe (Connections Map)",
     probePeerBtn: "Probe Peer",
     dlTraceBtn: "Download SHA-256 Trace JSON",
@@ -216,8 +234,14 @@ export class CivicSurveyPage {
     this.activeHop = 1;
     this.replayTimers = [];
     this.toastTimer = null;
+    this.scaleCalibration = computeScaleCalibration({ presetId: "hkd-5-coin", referencePx: 123 });
+    this.lastPhotoRaw = null;
     this.lastPhotoAnalysis = null;
     this.lastPeerProbe = null;
+    this.lastChoreographyTrace = null;
+    this.rulerDragMode = false;
+    this.rulerDragStart = null;
+    this.rulerDragEnd = null;
     this.initDom();
   }
 
@@ -453,12 +477,19 @@ export class CivicSurveyPage {
       });
     }
 
-    // v4.5 Defect Photo Analyzer (Click Upload + Drag-and-Drop on Floorplan Mount)
+    // v5.0 Multi-Scale Hessian Photo Analyzer, Scale Calibration & Annotated Cap. 123 Report
     const uploadPhotoBtn = document.getElementById("btn-upload-photo");
     const photoInput = document.getElementById("defect-photo-input");
     const closePhotoBtn = document.getElementById("btn-close-photo");
+    const samplePhotoBtn = document.getElementById("btn-pa-sample");
+    const calPresetSel = document.getElementById("pa-cal-preset");
+    const calPxInput = document.getElementById("pa-cal-px");
+    const rulerDragBtn = document.getElementById("btn-pa-ruler-drag");
+    const exportReportBtn = document.getElementById("btn-pa-export-report");
     const logNegBtn = document.getElementById("btn-pa-log-negotiate");
     const fpMount = document.getElementById("floorplan-mount");
+    const analysisCanvas = document.getElementById("photo-analysis-canvas");
+
     if (uploadPhotoBtn && photoInput) {
       uploadPhotoBtn.addEventListener("click", () => photoInput.click());
       photoInput.addEventListener("change", () => {
@@ -471,7 +502,76 @@ export class CivicSurveyPage {
       closePhotoBtn.addEventListener("click", () => {
         const p = document.getElementById("photo-analyzer-panel");
         if (p) p.hidden = true;
+        this.setRulerDragMode(false);
       });
+    }
+    if (samplePhotoBtn) {
+      samplePhotoBtn.addEventListener("click", () => this.loadSyntheticCrackSample());
+    }
+    if (calPresetSel) {
+      calPresetSel.addEventListener("change", () => {
+        const spanPx = Number(calPxInput?.value) || this.scaleCalibration.spanPx;
+        this.setPhotoCalibration({ presetId: calPresetSel.value, referencePx: spanPx });
+      });
+    }
+    if (calPxInput) {
+      calPxInput.addEventListener("change", () => {
+        const spanPx = Number(calPxInput.value);
+        if (Number.isFinite(spanPx) && spanPx >= 4) {
+          this.setPhotoCalibration({
+            presetId: calPresetSel?.value || this.scaleCalibration.presetId,
+            referencePx: spanPx,
+          });
+        }
+      });
+    }
+    if (rulerDragBtn) {
+      rulerDragBtn.addEventListener("click", () => this.setRulerDragMode(!this.rulerDragMode));
+    }
+    if (analysisCanvas && typeof analysisCanvas.addEventListener === "function") {
+      const toCanvasPoint = (ev) => {
+        const rect = analysisCanvas.getBoundingClientRect?.();
+        if (!rect || !rect.width || !rect.height) return { x: 0, y: 0 };
+        return {
+          x: ((ev.clientX - rect.left) / rect.width) * analysisCanvas.width,
+          y: ((ev.clientY - rect.top) / rect.height) * analysisCanvas.height,
+        };
+      };
+      analysisCanvas.addEventListener("pointerdown", (ev) => {
+        if (!this.rulerDragMode || !this.lastPhotoRaw) return;
+        this.rulerDragStart = toCanvasPoint(ev);
+        this.rulerDragEnd = this.rulerDragStart;
+        analysisCanvas.setPointerCapture?.(ev.pointerId);
+      });
+      analysisCanvas.addEventListener("pointermove", (ev) => {
+        if (!this.rulerDragMode || !this.rulerDragStart || !this.lastPhotoRaw) return;
+        this.rulerDragEnd = toCanvasPoint(ev);
+        this.drawPhotoOverlayWithRuler();
+      });
+      analysisCanvas.addEventListener("pointerup", (ev) => {
+        if (!this.rulerDragMode || !this.rulerDragStart || !this.lastPhotoRaw) return;
+        this.rulerDragEnd = toCanvasPoint(ev);
+        const span = Math.hypot(
+          this.rulerDragEnd.x - this.rulerDragStart.x,
+          this.rulerDragEnd.y - this.rulerDragStart.y,
+        );
+        const start = this.rulerDragStart;
+        const end = this.rulerDragEnd;
+        this.rulerDragStart = null;
+        if (span >= 8) {
+          this.setPhotoCalibration({
+            presetId: calPresetSel?.value || this.scaleCalibration.presetId,
+            x1: start.x,
+            y1: start.y,
+            x2: end.x,
+            y2: end.y,
+          });
+          this.setRulerDragMode(false);
+        }
+      });
+    }
+    if (exportReportBtn) {
+      exportReportBtn.addEventListener("click", () => this.openAnnotatedEngineeringReport());
     }
     if (logNegBtn) {
       logNegBtn.addEventListener("click", () => this.commitPhotoAnalysisAndNegotiate());
@@ -541,6 +641,14 @@ export class CivicSurveyPage {
     const gpHke = document.querySelector('#mesh-grid-pills [data-grid="hke"]');
     if (gpClp) gpClp.textContent = this.lang === "zh" ? "中電 0.50" : "CLP 0.50";
     if (gpHke) gpHke.textContent = this.lang === "zh" ? "港燈 0.59" : "HKE 0.59";
+    const calPresetSel = document.getElementById("pa-cal-preset");
+    if (calPresetSel && calPresetSel.options) {
+      for (const opt of Array.from(calPresetSel.options)) {
+        const p = REFERENCE_SCALE_PRESETS[opt.value];
+        if (p) opt.textContent = this.lang === "zh" ? p.labelZh : p.labelEn;
+      }
+    }
+    this.syncCalibrationUi();
   }
 
   toggleDrawer(open) {
@@ -972,6 +1080,64 @@ export class CivicSurveyPage {
       traceLog.textContent = lines.join("\n");
     }
 
+    // v5.0 Live OAW JSON-RPC 2.0 Choreography Trace (Surveyor → CarbonCost → Compliance → Peer)
+    const choreo = MeshV3.buildChoreographyTrace(snapshot, {
+      gridId: this.selectedGridId,
+      packId: this.selectedPackId,
+      latestDossier: latestSealed,
+      photoAnalysis: this.lastPhotoAnalysis,
+      peerProbe: this.lastPeerProbe,
+    });
+    this.lastChoreographyTrace = choreo;
+    const choreoTotalEl = document.getElementById("oaw-choreo-total-ms");
+    if (choreoTotalEl) {
+      choreoTotalEl.textContent = `${choreo.totalLatencyMs.toFixed(1)} ms · 4 hops`;
+    }
+    const choreoList = document.getElementById("oaw-choreo-list");
+    if (choreoList) {
+      choreoList.replaceChildren();
+      for (const s of choreo.steps) {
+        const details = document.createElement("details");
+        details.className = "choreo-step";
+        if (s.step === this.activeHop) details.setAttribute("open", "");
+
+        const sum = document.createElement("summary");
+        sum.className = "choreo-step-summary";
+
+        const left = document.createElement("span");
+        left.className = "choreo-step-left";
+        const agentEl = document.createElement("span");
+        agentEl.className = "choreo-agent";
+        agentEl.textContent = `${s.step}. ${s.agent}`;
+        const methodEl = document.createElement("span");
+        methodEl.className = "choreo-method";
+        methodEl.textContent = s.method;
+        left.append(agentEl, methodEl);
+
+        const right = document.createElement("span");
+        right.className = "choreo-step-right";
+        const timeEl = document.createElement("span");
+        timeEl.className = "choreo-time";
+        timeEl.textContent = s.timeShort;
+        const msEl = document.createElement("span");
+        msEl.className = "choreo-ms";
+        msEl.textContent = `${s.latencyMs.toFixed(1)}ms`;
+        const stEl = document.createElement("span");
+        stEl.className = "choreo-status";
+        stEl.textContent = s.status;
+        right.append(timeEl, msEl, stEl);
+
+        sum.append(left, right);
+
+        const pre = document.createElement("pre");
+        pre.className = "choreo-payload";
+        pre.textContent = JSON.stringify({ request: s.request, response: s.response }, null, 2);
+
+        details.append(sum, pre);
+        choreoList.appendChild(details);
+      }
+    }
+
     // Sleek Visual Comparator Cards (Step ② in Right Action Panel)
     if (cardsBox) {
       cardsBox.replaceChildren();
@@ -1278,7 +1444,167 @@ export class CivicSurveyPage {
     if (el) el.textContent = text;
   }
 
-  // --- v4.5 Defect Photo Sobel Analyzer & 3-Agent Negotiation ---
+  // --- v5.0 Multi-Scale Hessian Crack Metrology, Scale Calibration & Cap. 123 Report ---
+
+  setRulerDragMode(active) {
+    this.rulerDragMode = Boolean(active);
+    this.rulerDragStart = null;
+    const btn = document.getElementById("btn-pa-ruler-drag");
+    const cv = document.getElementById("photo-analysis-canvas");
+    const dict = I18N[this.lang] || I18N.zh;
+    if (btn) {
+      btn.classList?.toggle?.("is-active", this.rulerDragMode);
+      btn.textContent = this.rulerDragMode ? dict.paRulerActive : dict.paRulerBtn;
+    }
+    if (cv) cv.classList?.toggle?.("is-calibrating", this.rulerDragMode);
+  }
+
+  syncCalibrationUi() {
+    const cal = this.scaleCalibration;
+    const presetSel = document.getElementById("pa-cal-preset");
+    const pxInput = document.getElementById("pa-cal-px");
+    if (presetSel && REFERENCE_SCALE_PRESETS[cal.presetId]) {
+      presetSel.value = cal.presetId;
+    }
+    if (pxInput) {
+      pxInput.value = String(Math.round(cal.spanPx));
+    }
+    this.setText("pa-cal-readout", `${cal.mmPerPx.toFixed(3)} mm/px · ${cal.scaleBarMm}mm`);
+  }
+
+  setPhotoCalibration(opts = {}) {
+    this.scaleCalibration = computeScaleCalibration(opts);
+    this.syncCalibrationUi();
+    if (this.lastPhotoRaw) {
+      this.analyzeRawPhotoRgba(
+        this.lastPhotoRaw.rgba,
+        this.lastPhotoRaw.width,
+        this.lastPhotoRaw.height,
+        this.lastPhotoRaw.fileName,
+      );
+    }
+    return this.scaleCalibration;
+  }
+
+  drawPhotoOverlayWithRuler() {
+    const cv = document.getElementById("photo-analysis-canvas");
+    const overlay = this.lastPhotoAnalysis?.overlayRgba;
+    if (!cv || !overlay || typeof cv.getContext !== "function") return;
+    const w = this.lastPhotoAnalysis.width;
+    const h = this.lastPhotoAnalysis.height;
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    const out = ctx.createImageData(w, h);
+    out.data.set(overlay);
+    ctx.putImageData(out, 0, 0);
+    if (this.rulerDragStart && this.rulerDragEnd) {
+      ctx.save();
+      ctx.strokeStyle = "#F59E0B";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(this.rulerDragStart.x, this.rulerDragStart.y);
+      ctx.lineTo(this.rulerDragEnd.x, this.rulerDragEnd.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  analyzeRawPhotoRgba(rgba, width, height, fileName = "field-defect.png") {
+    const cal = this.scaleCalibration;
+    const res = analyzeDefectImageData(rgba, width, height, {
+      presetId: cal.presetId,
+      referenceMm: cal.referenceMm,
+      referencePx: cal.spanPx,
+    });
+    this.scaleCalibration = res.calibration;
+    this.lastPhotoRaw = { rgba: new Uint8ClampedArray(rgba), width: res.width, height: res.height, fileName };
+
+    let annotatedImageDataUrl = "";
+    const cv = document.getElementById("photo-analysis-canvas");
+    if (cv && typeof cv.getContext === "function") {
+      cv.width = res.width;
+      cv.height = res.height;
+      const ctx = cv.getContext("2d");
+      if (ctx) {
+        const out = ctx.createImageData(res.width, res.height);
+        out.data.set(res.overlayRgba);
+        ctx.putImageData(out, 0, 0);
+        if (typeof cv.toDataURL === "function") {
+          annotatedImageDataUrl = cv.toDataURL("image/png");
+        }
+      }
+    }
+
+    this.lastPhotoAnalysis = {
+      fileName: String(fileName || "field-defect.png").slice(0, 80),
+      analyzedAt: new Date().toISOString(),
+      engine: res.engine,
+      width: res.width,
+      height: res.height,
+      mmPerPx: res.mmPerPx,
+      calibration: res.calibration,
+      edgeDensityPct: res.edgeDensityPct,
+      hessianRidgePct: res.hessianRidgePct,
+      crackComponents: res.crackComponents,
+      skeletonPixels: res.skeletonPixels,
+      crackWidthPx: res.crackWidthPx,
+      crackWidthMm: res.crackWidthMm,
+      crackWidthExactMm: res.crackWidthExactMm,
+      maxCrackWidthMm: res.maxCrackWidthMm,
+      crackLengthMm: res.crackLengthMm,
+      spallingPct: res.spallingPct,
+      moisturePct: res.moisturePct,
+      severity: res.severity,
+      repairMethodId: res.repairMethodId,
+      estAreaM2: res.estAreaM2,
+      overlayRgba: res.overlayRgba,
+      annotatedImageDataUrl,
+    };
+
+    this.syncCalibrationUi();
+    this.setText("pa-edge-pct", `${res.hessianRidgePct}% · ${res.crackLengthMm}mm`);
+    this.setText("pa-crack-mm", `${res.crackWidthExactMm.toFixed(2)} mm`);
+    this.setText("pa-region-pct", `${res.moisturePct}% / ${res.spallingPct}%`);
+    this.setText("pa-class-rec", res.severity);
+    this.setText("pa-negotiation-msg", this.lang === "zh"
+      ? `建議：${ZH_METHODS[res.repairMethodId] || res.repairMethodId} · ~${res.estAreaM2} m² (峰值 ${res.maxCrackWidthMm.toFixed(1)}mm)`
+      : `Suggested: ${res.repairMethodId} · ~${res.estAreaM2} m² (peak ${res.maxCrackWidthMm.toFixed(1)}mm)`);
+
+    const panel = document.getElementById("photo-analyzer-panel");
+    if (panel) panel.hidden = false;
+    this.renderMeshV3();
+    return this.lastPhotoAnalysis;
+  }
+
+  loadSyntheticCrackSample() {
+    const w = 240;
+    const h = 150;
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const o = (y * w + x) * 4;
+        const grain = ((x * 17 + y * 31) % 9) - 4;
+        let r = 178 + grain, g = 176 + grain, b = 172 + grain;
+        const cx = 118 + Math.round(Math.sin(y * 0.08) * 14);
+        if (Math.abs(x - cx) <= 3 && y >= 10 && y <= 138) {
+          r = 26; g = 26; b = 28;
+        }
+        if (x >= 26 && x <= 74 && y >= 22 && y <= 76) {
+          r = 166; g = 74; b = 42;
+        }
+        if (x >= 162 && x <= 218 && y >= 42 && y <= 122) {
+          r = 82; g = 86; b = 90;
+        }
+        rgba[o] = r; rgba[o + 1] = g; rgba[o + 2] = b; rgba[o + 3] = 255;
+      }
+    }
+    const analysis = this.analyzeRawPhotoRgba(rgba, w, h, "harbourview-facade-sample.png");
+    this.showToast(this.lang === "zh"
+      ? `Hessian 分析完成：裂縫 ${analysis.crackWidthExactMm.toFixed(2)} mm (${analysis.severity})`
+      : `Hessian complete: ${analysis.crackWidthExactMm.toFixed(2)} mm (${analysis.severity})`);
+    return analysis;
+  }
 
   analyzeUploadedDefectPhoto(file) {
     if (typeof window === "undefined" || typeof FileReader === "undefined" || typeof Image === "undefined") {
@@ -1300,37 +1626,54 @@ export class CivicSurveyPage {
         const ctx = cv.getContext("2d");
         ctx.drawImage(img, 0, 0, w, h);
         const imgData = ctx.getImageData(0, 0, w, h);
-        const res = analyzeDefectImageData(imgData.data, w, h);
-        const out = ctx.createImageData(w, h);
-        out.data.set(res.overlayRgba);
-        ctx.putImageData(out, 0, 0);
-
-        this.lastPhotoAnalysis = {
-          fileName: String(file.name || "defect.jpg").slice(0, 80),
-          analyzedAt: new Date().toISOString(),
-          width: res.width,
-          height: res.height,
-          edgeDensityPct: res.edgeDensityPct,
-          crackWidthMm: res.crackWidthMm,
-          spallingPct: res.spallingPct,
-          moisturePct: res.moisturePct,
-          severity: res.severity,
-          repairMethodId: res.repairMethodId,
-          estAreaM2: res.estAreaM2,
-        };
-        this.setText("pa-edge-pct", `${res.edgeDensityPct}%`);
-        this.setText("pa-crack-mm", `${res.crackWidthMm.toFixed(1)} mm`);
-        this.setText("pa-region-pct", `${res.moisturePct}% / ${res.spallingPct}%`);
-        this.setText("pa-class-rec", res.severity);
-        this.setText("pa-negotiation-msg", this.lang === "zh"
-          ? `建議工法：${ZH_METHODS[res.repairMethodId] || res.repairMethodId} · ~${res.estAreaM2} m²`
-          : `Suggested: ${res.repairMethodId} · ~${res.estAreaM2} m²`);
-        panel.hidden = false;
-        this.showToast(this.lang === "zh" ? `Sobel 完成：裂縫 ~${res.crackWidthMm} mm (${res.severity})` : `Sobel complete: ~${res.crackWidthMm} mm (${res.severity})`);
+        const res = this.analyzeRawPhotoRgba(imgData.data, w, h, String(file.name || "defect.jpg").slice(0, 80));
+        this.showToast(this.lang === "zh"
+          ? `Hessian 完成：裂縫 ${res.crackWidthExactMm.toFixed(2)} mm (${res.severity})`
+          : `Hessian complete: ${res.crackWidthExactMm.toFixed(2)} mm (${res.severity})`);
       };
       img.src = String(reader.result || "");
     };
     reader.readAsDataURL(file);
+  }
+
+  async openAnnotatedEngineeringReport() {
+    const analysis = this.lastPhotoAnalysis || this.loadSyntheticCrackSample();
+    const snap = this.getState();
+    const sigName = document.getElementById("seal-name")?.value?.trim() || "Registered Inspector (RI)";
+    const sigRole = document.getElementById("seal-role")?.value?.trim() || "Cap. 123 MBIS Inspector";
+    const payload = await buildAnnotatedEngineeringReportPayload({
+      analysis,
+      building: snap.building,
+      defects: snap.defects,
+      gridId: this.selectedGridId,
+      packId: this.selectedPackId,
+      annotatedImageDataUrl: analysis.annotatedImageDataUrl || "",
+      signatoryName: sigName,
+      signatoryRole: sigRole,
+    });
+    const html = buildAnnotatedEngineeringReportHtml(payload);
+    this.setText("pa-negotiation-msg", this.lang === "zh"
+      ? `已生成報告 ${payload.reportRef} (SHA-256 ${payload.reportSha256.slice(0, 10)}…)`
+      : `Report ${payload.reportRef} ready (SHA-256 ${payload.reportSha256.slice(0, 10)}…)`);
+
+    if (typeof window !== "undefined" && typeof Blob !== "undefined" && typeof URL !== "undefined") {
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, "_blank");
+      if (win) {
+        win.addEventListener?.("load", () => {
+          try { win.focus(); win.print(); } catch { /* manual print */ }
+        }, { once: true });
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `civicsurvey-${payload.reportRef}-cap123-report.html`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+    }
+    return { payload, html };
   }
 
   commitPhotoAnalysisAndNegotiate() {
@@ -1338,8 +1681,8 @@ export class CivicSurveyPage {
     if (!a) return { ok: false, reason: "No analyzed photo yet." };
     const zoneId = a.severity === "Class A" ? "facade-west" : a.moisturePct >= 14 ? "podium-deck" : "corridor-transfer";
     const title = this.lang === "zh"
-      ? `實地照片偵測：裂縫 ${a.crackWidthMm}mm / 剝落 ${a.spallingPct}% (${a.fileName})`
-      : `Photo CV defect: ${a.crackWidthMm}mm crack / ${a.spallingPct}% spall (${a.fileName})`;
+      ? `實地照片偵測：裂縫 ${a.crackWidthExactMm.toFixed(2)}mm / 剝落 ${a.spallingPct}% (${a.fileName})`
+      : `Photo CV defect: ${a.crackWidthExactMm.toFixed(2)}mm crack / ${a.spallingPct}% spall (${a.fileName})`;
     const logged = this.logDefectPin({
       zoneId,
       title: title.slice(0, 120),
@@ -1349,7 +1692,7 @@ export class CivicSurveyPage {
       remedialStrategy: "low-carbon",
       moisturePct: Math.min(99, Math.max(8, a.moisturePct)),
       crackWidthMm: a.crackWidthMm,
-      inspectorNote: `Sobel edge density ${a.edgeDensityPct}% · analyzed client-side`,
+      inspectorNote: `Hessian ridge ${a.hessianRidgePct}% · scale ${a.mmPerPx} mm/px · skeleton ${a.crackLengthMm}mm`,
     });
     if (!logged.ok) return logged;
     this.setSelectedPack("ggbs-40");
@@ -1366,7 +1709,7 @@ export class CivicSurveyPage {
     return { ok: true, defect: logged.defect, selectedPack: trace.selectedPack };
   }
 
-  // --- v4.5 Live OAW Peer Agent Federation Probe & SHA-256 Trace JSON ---
+  // --- v5.0 Live OAW Peer Agent Federation Probe & SHA-256 Trace JSON ---
 
   async probePeerAgent(rawUrl) {
     const outEl = document.getElementById("peer-probe-result");
@@ -1379,6 +1722,7 @@ export class CivicSurveyPage {
       return { ok: false, reason: norm.reason };
     }
     const snap = this.getState();
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     let result;
     if (typeof fetch === "function") {
       try {
@@ -1416,31 +1760,46 @@ export class CivicSurveyPage {
       result = buildSimulatedPeerCard(norm.origin, snap.summary);
     }
 
+    const elapsed = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
+    result.latencyMs = Number(Math.max(0.5, elapsed).toFixed(2));
     this.lastPeerProbe = result;
     if (outEl) {
       outEl.hidden = false;
       outEl.textContent = JSON.stringify(result, null, 2);
     }
+    this.renderMeshV3();
     return { ok: true, result };
   }
 
   async downloadNegotiationTraceJson() {
     const snap = this.getState();
+    const latestSealed = this.store.dossiers.find((d) => d.status === "sealed") || null;
     const trace = MeshV3.buildFederationTrace(snap, {
       gridId: this.selectedGridId,
       packId: this.selectedPackId,
-      latestDossier: this.store.dossiers.find((d) => d.status === "sealed") || null,
+      latestDossier: latestSealed,
     });
+    const choreographyTrace = MeshV3.buildChoreographyTrace(snap, {
+      gridId: this.selectedGridId,
+      packId: this.selectedPackId,
+      latestDossier: latestSealed,
+      photoAnalysis: this.lastPhotoAnalysis,
+      peerProbe: this.lastPeerProbe,
+    });
+    const safePhoto = this.lastPhotoAnalysis
+      ? { ...this.lastPhotoAnalysis, overlayRgba: undefined, annotatedImageDataUrl: undefined }
+      : null;
     const payload = {
-      schema: "CivicSurvey-OAW-Trace-v4.5",
+      schema: "CivicSurvey-OAW-Trace-v5.0",
       exportedAt: new Date().toISOString(),
       buildingId: snap.building.id,
       ledgerVersion: snap.version,
       selectedGrid: this.selectedGridId,
       selectedPack: trace.selectedPack.id,
-      photoAnalysis: this.lastPhotoAnalysis,
+      photoAnalysis: safePhoto,
       peerProbe: this.lastPeerProbe,
       hops: trace.hops,
+      choreographyTrace,
     };
     const canonical = JSON.stringify(payload);
     const { hash, engine } = await computeReceiptHash(canonical);

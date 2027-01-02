@@ -4,7 +4,8 @@
 import { SurveyData } from "./survey-data.js";
 import { SurveyStore } from "./survey-store.js";
 import { FloorplanSvg } from "./floorplan-svg.js";
-import { MeshV3 } from "./mesh-v3.js";
+import { MeshV3, computeReceiptHash } from "./mesh-v3.js";
+import { analyzeDefectImageData, normalizePeerAgentUrl, buildSimulatedPeerCard } from "./photo-analyzer.js";
 
 const I18N = {
   zh: {
@@ -21,6 +22,20 @@ const I18N = {
     filterC: "C 級",
     switchAllEco: "一鍵全轉低碳",
     addDefectBtn: "+ 新增破損點",
+    uploadPhotoBtn: "📷 照片分析",
+    paTitle: "照片 Sobel 邊緣／裂縫分析",
+    paLegEdge: "Sobel 裂縫邊緣",
+    paLegSpall: "剝落／鏽蝕",
+    paLegMoist: "滲水濕區",
+    paEdgeLbl: "邊緣密度",
+    paCrackLbl: "估算裂縫",
+    paMoistLbl: "濕區 / 剝落",
+    paClassLbl: "建議級別",
+    paLogNegotiate: "加入平面圖並啟動三智能體議價",
+    paDropHint: "拖放實地破損照片至此進行 Sobel 分析",
+    peerProbeTitle: "OAW 聯邦節點即時探測 (Connections Map)",
+    probePeerBtn: "探測節點",
+    dlTraceBtn: "下載 SHA-256 追蹤 JSON",
     step1Title: "選擇破損區域",
     step2Title: "切換減碳物料方案",
     step3Title: "封存並列印 Cap. 123 證書",
@@ -89,6 +104,20 @@ const I18N = {
     filterC: "Class C",
     switchAllEco: "All Low-Carbon",
     addDefectBtn: "+ Add Pin",
+    uploadPhotoBtn: "📷 Analyze Photo",
+    paTitle: "Photo Sobel Edge & Crack Analyzer",
+    paLegEdge: "Sobel Crack Edge",
+    paLegSpall: "Spalling / Rust",
+    paLegMoist: "Moisture Zone",
+    paEdgeLbl: "Edge Density",
+    paCrackLbl: "Est. Crack",
+    paMoistLbl: "Moist / Spall",
+    paClassLbl: "MBIS Class",
+    paLogNegotiate: "Log Pin & Negotiate 3 Agents",
+    paDropHint: "Drop a real defect photo here for Sobel analysis",
+    peerProbeTitle: "Live OAW Peer Federation Probe (Connections Map)",
+    probePeerBtn: "Probe Peer",
+    dlTraceBtn: "Download SHA-256 Trace JSON",
     step1Title: "Inspect Defect",
     step2Title: "Low-Carbon Material",
     step3Title: "Seal & Print Cap. 123 Certificate",
@@ -187,6 +216,8 @@ export class CivicSurveyPage {
     this.activeHop = 1;
     this.replayTimers = [];
     this.toastTimer = null;
+    this.lastPhotoAnalysis = null;
+    this.lastPeerProbe = null;
     this.initDom();
   }
 
@@ -419,6 +450,65 @@ export class CivicSurveyPage {
     if (meshCertBtn) {
       meshCertBtn.addEventListener("click", () => {
         this.openPrintableCertificate();
+      });
+    }
+
+    // v4.5 Defect Photo Analyzer (Click Upload + Drag-and-Drop on Floorplan Mount)
+    const uploadPhotoBtn = document.getElementById("btn-upload-photo");
+    const photoInput = document.getElementById("defect-photo-input");
+    const closePhotoBtn = document.getElementById("btn-close-photo");
+    const logNegBtn = document.getElementById("btn-pa-log-negotiate");
+    const fpMount = document.getElementById("floorplan-mount");
+    if (uploadPhotoBtn && photoInput) {
+      uploadPhotoBtn.addEventListener("click", () => photoInput.click());
+      photoInput.addEventListener("change", () => {
+        const file = photoInput.files?.[0];
+        if (file) this.analyzeUploadedDefectPhoto(file);
+        photoInput.value = "";
+      });
+    }
+    if (closePhotoBtn) {
+      closePhotoBtn.addEventListener("click", () => {
+        const p = document.getElementById("photo-analyzer-panel");
+        if (p) p.hidden = true;
+      });
+    }
+    if (logNegBtn) {
+      logNegBtn.addEventListener("click", () => this.commitPhotoAnalysisAndNegotiate());
+    }
+    if (fpMount && typeof fpMount.addEventListener === "function") {
+      fpMount.addEventListener("dragover", (ev) => {
+        ev.preventDefault();
+        const hint = document.getElementById("photo-drop-hint");
+        if (hint) hint.hidden = false;
+      });
+      fpMount.addEventListener("dragleave", () => {
+        const hint = document.getElementById("photo-drop-hint");
+        if (hint) hint.hidden = true;
+      });
+      fpMount.addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        const hint = document.getElementById("photo-drop-hint");
+        if (hint) hint.hidden = true;
+        const file = ev.dataTransfer?.files?.[0];
+        if (file && String(file.type || "").startsWith("image/")) {
+          this.analyzeUploadedDefectPhoto(file);
+        }
+      });
+    }
+
+    // v4.5 Live OAW Peer Federation Probe & SHA-256 Trace JSON Export
+    const probeBtn = document.getElementById("btn-probe-peer");
+    if (probeBtn) {
+      probeBtn.addEventListener("click", () => {
+        const urlEl = document.getElementById("oaw-peer-url");
+        this.probePeerAgent(urlEl?.value || "");
+      });
+    }
+    const dlTraceBtn = document.getElementById("btn-download-trace");
+    if (dlTraceBtn) {
+      dlTraceBtn.addEventListener("click", () => {
+        this.downloadNegotiationTraceJson();
       });
     }
   }
@@ -1186,6 +1276,185 @@ export class CivicSurveyPage {
   setText(id, text) {
     const el = document.getElementById(id);
     if (el) el.textContent = text;
+  }
+
+  // --- v4.5 Defect Photo Sobel Analyzer & 3-Agent Negotiation ---
+
+  analyzeUploadedDefectPhoto(file) {
+    if (typeof window === "undefined" || typeof FileReader === "undefined" || typeof Image === "undefined") {
+      return;
+    }
+    const panel = document.getElementById("photo-analyzer-panel");
+    const cv = document.getElementById("photo-analysis-canvas");
+    if (!panel || !cv) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 480;
+        const scale = Math.min(1, maxW / Math.max(1, img.width));
+        const w = Math.max(32, Math.round(img.width * scale));
+        const h = Math.max(32, Math.round(img.height * scale));
+        cv.width = w;
+        cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const res = analyzeDefectImageData(imgData.data, w, h);
+        const out = ctx.createImageData(w, h);
+        out.data.set(res.overlayRgba);
+        ctx.putImageData(out, 0, 0);
+
+        this.lastPhotoAnalysis = {
+          fileName: String(file.name || "defect.jpg").slice(0, 80),
+          analyzedAt: new Date().toISOString(),
+          width: res.width,
+          height: res.height,
+          edgeDensityPct: res.edgeDensityPct,
+          crackWidthMm: res.crackWidthMm,
+          spallingPct: res.spallingPct,
+          moisturePct: res.moisturePct,
+          severity: res.severity,
+          repairMethodId: res.repairMethodId,
+          estAreaM2: res.estAreaM2,
+        };
+        this.setText("pa-edge-pct", `${res.edgeDensityPct}%`);
+        this.setText("pa-crack-mm", `${res.crackWidthMm.toFixed(1)} mm`);
+        this.setText("pa-region-pct", `${res.moisturePct}% / ${res.spallingPct}%`);
+        this.setText("pa-class-rec", res.severity);
+        this.setText("pa-negotiation-msg", this.lang === "zh"
+          ? `建議工法：${ZH_METHODS[res.repairMethodId] || res.repairMethodId} · ~${res.estAreaM2} m²`
+          : `Suggested: ${res.repairMethodId} · ~${res.estAreaM2} m²`);
+        panel.hidden = false;
+        this.showToast(this.lang === "zh" ? `Sobel 完成：裂縫 ~${res.crackWidthMm} mm (${res.severity})` : `Sobel complete: ~${res.crackWidthMm} mm (${res.severity})`);
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  commitPhotoAnalysisAndNegotiate() {
+    const a = this.lastPhotoAnalysis;
+    if (!a) return { ok: false, reason: "No analyzed photo yet." };
+    const zoneId = a.severity === "Class A" ? "facade-west" : a.moisturePct >= 14 ? "podium-deck" : "corridor-transfer";
+    const title = this.lang === "zh"
+      ? `實地照片偵測：裂縫 ${a.crackWidthMm}mm / 剝落 ${a.spallingPct}% (${a.fileName})`
+      : `Photo CV defect: ${a.crackWidthMm}mm crack / ${a.spallingPct}% spall (${a.fileName})`;
+    const logged = this.logDefectPin({
+      zoneId,
+      title: title.slice(0, 120),
+      severity: a.severity,
+      repairMethodId: a.repairMethodId,
+      quantity: a.estAreaM2,
+      remedialStrategy: "low-carbon",
+      moisturePct: Math.min(99, Math.max(8, a.moisturePct)),
+      crackWidthMm: a.crackWidthMm,
+      inspectorNote: `Sobel edge density ${a.edgeDensityPct}% · analyzed client-side`,
+    });
+    if (!logged.ok) return logged;
+    this.setSelectedPack("ggbs-40");
+    this.replayFederationMesh();
+    const trace = MeshV3.buildFederationTrace(this.getState(), {
+      gridId: this.selectedGridId,
+      packId: this.selectedPackId,
+    });
+    const msg = this.lang === "zh"
+      ? `三智能體已協商 ${logged.defect.id} → ${trace.selectedPack.costFormatted} (-${trace.selectedPack.co2ReductionPct}% CO₂)`
+      : `3-Agent bid for ${logged.defect.id} → ${trace.selectedPack.costFormatted} (-${trace.selectedPack.co2ReductionPct}% CO₂)`;
+    this.setText("pa-negotiation-msg", msg);
+    this.showToast(msg);
+    return { ok: true, defect: logged.defect, selectedPack: trace.selectedPack };
+  }
+
+  // --- v4.5 Live OAW Peer Agent Federation Probe & SHA-256 Trace JSON ---
+
+  async probePeerAgent(rawUrl) {
+    const outEl = document.getElementById("peer-probe-result");
+    const norm = normalizePeerAgentUrl(rawUrl);
+    if (!norm.ok) {
+      if (outEl) {
+        outEl.hidden = false;
+        outEl.textContent = `[ERROR] ${norm.reason}`;
+      }
+      return { ok: false, reason: norm.reason };
+    }
+    const snap = this.getState();
+    let result;
+    if (typeof fetch === "function") {
+      try {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const t = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+        const resp = await fetch(norm.agentCardUrl, {
+          mode: "cors",
+          headers: { Accept: "application/json" },
+          signal: ctrl?.signal,
+        });
+        if (t) clearTimeout(t);
+        if (resp.ok) {
+          const card = await resp.json();
+          result = {
+            mode: "LIVE_HTTPS_CORS",
+            protocol: "OAW MVP 0.3 / Connections Map Interop",
+            agentCardUrl: norm.agentCardUrl,
+            fetchedAt: new Date().toISOString(),
+            status: resp.status,
+            card,
+          };
+        } else {
+          result = {
+            ...buildSimulatedPeerCard(norm.origin, snap.summary),
+            liveHttpStatus: resp.status,
+          };
+        }
+      } catch (err) {
+        result = {
+          ...buildSimulatedPeerCard(norm.origin, snap.summary),
+          fallbackReason: String(err?.name || err?.message || "CORS / network blocked"),
+        };
+      }
+    } else {
+      result = buildSimulatedPeerCard(norm.origin, snap.summary);
+    }
+
+    this.lastPeerProbe = result;
+    if (outEl) {
+      outEl.hidden = false;
+      outEl.textContent = JSON.stringify(result, null, 2);
+    }
+    return { ok: true, result };
+  }
+
+  async downloadNegotiationTraceJson() {
+    const snap = this.getState();
+    const trace = MeshV3.buildFederationTrace(snap, {
+      gridId: this.selectedGridId,
+      packId: this.selectedPackId,
+      latestDossier: this.store.dossiers.find((d) => d.status === "sealed") || null,
+    });
+    const payload = {
+      schema: "CivicSurvey-OAW-Trace-v4.5",
+      exportedAt: new Date().toISOString(),
+      buildingId: snap.building.id,
+      ledgerVersion: snap.version,
+      selectedGrid: this.selectedGridId,
+      selectedPack: trace.selectedPack.id,
+      photoAnalysis: this.lastPhotoAnalysis,
+      peerProbe: this.lastPeerProbe,
+      hops: trace.hops,
+    };
+    const canonical = JSON.stringify(payload);
+    const { hash, engine } = await computeReceiptHash(canonical);
+    const receipt = { ...payload, integrity: { algorithm: "SHA-256", engine, sha256: hash } };
+    if (typeof window !== "undefined" && typeof Blob !== "undefined" && typeof URL !== "undefined") {
+      const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `civicsurvey-oaw-trace-${hash.slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+    return receipt;
   }
 }
 

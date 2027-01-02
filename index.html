@@ -81,11 +81,38 @@
 
       <div id="floorplan-mount" class="floorplan-mount">
         <div id="floorplan-canvas" class="floorplan-canvas"></div>
+        <div id="photo-analyzer-panel" class="photo-analyzer-panel" hidden>
+          <div class="pa-head">
+            <strong id="pa-title" data-i18n="paTitle">照片 Sobel 邊緣／裂縫分析</strong>
+            <button id="btn-close-photo" type="button" class="icon-close" aria-label="關閉">×</button>
+          </div>
+          <div class="pa-canvas-wrap">
+            <canvas id="photo-analysis-canvas" width="480" height="300"></canvas>
+            <div class="pa-legend">
+              <span class="pa-dot pa-edge"></span><span data-i18n="paLegEdge">Sobel 裂縫邊緣</span>
+              <span class="pa-dot pa-spall"></span><span data-i18n="paLegSpall">剝落／鏽蝕</span>
+              <span class="pa-dot pa-moist"></span><span data-i18n="paLegMoist">滲水濕區</span>
+            </div>
+          </div>
+          <div class="pa-metrics">
+            <div class="dmetric"><span data-i18n="paEdgeLbl">邊緣密度</span><strong id="pa-edge-pct">--</strong></div>
+            <div class="dmetric"><span data-i18n="paCrackLbl">估算裂縫</span><strong id="pa-crack-mm">--</strong></div>
+            <div class="dmetric"><span data-i18n="paMoistLbl">濕區 / 剝落</span><strong id="pa-region-pct">--</strong></div>
+            <div class="dmetric"><span data-i18n="paClassLbl">建議級別</span><strong id="pa-class-rec">--</strong></div>
+          </div>
+          <div class="pa-actions">
+            <span id="pa-negotiation-msg" class="pa-neg-msg"></span>
+            <button id="btn-pa-log-negotiate" type="button" class="btn-teal btn-sm" data-i18n="paLogNegotiate">加入平面圖並啟動三智能體議價</button>
+          </div>
+        </div>
+        <div id="photo-drop-hint" class="photo-drop-hint" hidden data-i18n="paDropHint">拖放實地破損照片至此進行 Sobel 分析</div>
       </div>
 
       <div class="canvas-hud-bottom">
         <div id="defect-quick-strip" class="pin-strip" aria-label="快速切換破損點"></div>
         <div class="canvas-quick-actions">
+          <input id="defect-photo-input" type="file" accept="image/*" hidden>
+          <button id="btn-upload-photo" type="button" class="pill-action" data-i18n="uploadPhotoBtn">📷 照片分析</button>
           <button id="btn-switch-all-eco" type="button" class="pill-action" data-i18n="switchAllEco">一鍵全轉低碳</button>
           <button id="btn-open-add-defect" type="button" class="pill-action pill-action-primary" data-i18n="addDefectBtn">+ 新增破損點</button>
         </div>
@@ -266,6 +293,18 @@
               <span id="mesh-grid-summary" class="mesh-grid-summary">Loading…</span>
             </div>
             <pre id="mesh-trace-log" class="mesh-trace-log"></pre>
+          </div>
+
+          <div class="peer-probe-box">
+            <div class="peer-probe-head">
+              <strong data-i18n="peerProbeTitle">OAW 聯邦節點即時探測 (Connections Map)</strong>
+              <button id="btn-download-trace" type="button" class="pill-action" data-i18n="dlTraceBtn">下載 SHA-256 追蹤 JSON</button>
+            </div>
+            <div class="peer-probe-row">
+              <input id="oaw-peer-url" type="url" value="https://carbonpulse-oracle-262249810904.us-central1.run.app" placeholder="https://peer-team.example.com" aria-label="OAW Peer HTTPS URL">
+              <button id="btn-probe-peer" type="button" class="btn-ink btn-sm" data-i18n="probePeerBtn">探測節點</button>
+            </div>
+            <pre id="peer-probe-result" class="peer-probe-result" hidden></pre>
           </div>
 
           <div class="table-wrap" style="margin-top:14px">

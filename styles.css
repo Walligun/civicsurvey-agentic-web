@@ -308,6 +308,7 @@ button, input, select { font-family: inherit; }
 
 /* Huge Architectural SVG Canvas */
 .floorplan-mount {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
@@ -319,6 +320,103 @@ button, input, select { font-family: inherit; }
   overflow: hidden;
   min-height: 440px;
 }
+
+/* v4.5 Client-Side Defect Photo Sobel Analyzer Overlay */
+.photo-drop-hint {
+  position: absolute;
+  inset: 12px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 118, 110, 0.12);
+  border: 2px dashed var(--accent);
+  border-radius: 12px;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.photo-drop-hint[hidden] { display: none; }
+
+.photo-analyzer-panel {
+  position: absolute;
+  inset: 12px;
+  z-index: 18;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-float);
+}
+.photo-analyzer-panel[hidden] { display: none; }
+.pa-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.88rem; }
+.pa-canvas-wrap {
+  flex: 1;
+  min-height: 180px;
+  background: #181A1D;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  gap: 6px;
+  overflow: hidden;
+}
+#photo-analysis-canvas { max-width: 100%; max-height: calc(100% - 22px); border-radius: 6px; display: block; }
+.pa-legend { display: flex; align-items: center; gap: 10px; font-size: 0.7rem; color: #E7E5E4; flex-wrap: wrap; }
+.pa-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: -6px; }
+.pa-edge { background: #F59E0B; }
+.pa-spall { background: #DC2626; }
+.pa-moist { background: #0F766E; }
+.pa-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pa-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pa-neg-msg { font-size: 0.75rem; font-weight: 600; color: var(--accent); }
+
+/* v4.5 Live OAW Peer Federation Probe Box inside Drawer */
+.peer-probe-box {
+  margin-top: 12px;
+  background: var(--canvas-paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.peer-probe-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.78rem; }
+.peer-probe-row { display: flex; gap: 8px; align-items: center; }
+.peer-probe-row input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+.peer-probe-result {
+  margin: 0;
+  max-height: 150px;
+  overflow: auto;
+  background: #181A1D;
+  color: #E7E5E4;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.peer-probe-result[hidden] { display: none; }
 
 .floorplan-canvas {
   width: 100%;
